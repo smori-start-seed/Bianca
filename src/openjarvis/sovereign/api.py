@@ -43,11 +43,11 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import AfterValidator, BaseModel, Field
 
 from openjarvis import __version__
-from openjarvis.sovereign import daily, garden, hub, motor, multiverse, session as session_mod, shield, snake
+from openjarvis.sovereign import daily, garden, hub, motor, multiverse, session as session_mod, shield, snake, ufer
 from openjarvis.sovereign import trialog as trialog_mod
 from openjarvis.sovereign import external_agents
 from openjarvis.sovereign.bridge import compose_query
@@ -259,6 +259,14 @@ class SessionRequest(BaseModel):
 
 class SessionSayRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
+
+
+class UferAtmeRequest(BaseModel):
+    """One explicit breath at the shore (see ``POST /v1/ufer/atme``)."""
+
+    schritte: int = Field(default=60, ge=1, le=2000)
+    klang: bool = True
+    boden: str | None = None
 
 
 class AgentRequest(BaseModel):
@@ -495,6 +503,47 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # raises: a world that cannot be measured is reported unmeasurable,
         # with the reason named — which is a measurement too.
         return multiverse.karte()
+
+    @app.get("/v1/ufer")
+    def ufer_door() -> dict:
+        # The shore: the node's window onto the FARB-OS sky (layer 10, the
+        # hull archive). Reading is sensing, gateless — like the garden, this
+        # door never raises: a missing world is a deflection that names the
+        # fix (BIANCA_FARB_WORLD), a missing ground is an empty sky, and
+        # unparseable archive lines drift away. Several worlds sharing one
+        # ground share one sky; this endpoint is how Bianca sees it.
+        bild = ufer.himmel()
+        welt = ufer.farb_world_dir()
+        out: dict[str, Any] = {"welt": str(welt) if welt else None, **bild}
+        if welt is None:
+            out["why"] = ufer.deflection()["why"]
+        return out
+
+    @app.post("/v1/ufer/atme")
+    def ufer_atme(req: UferAtmeRequest) -> dict:
+        # Explicit by design, like /v1/garden/start: building and stepping a
+        # sibling world costs real CPU (~39 ms/step measured by the garden),
+        # so a page view must never be what makes one appear. When the shore
+        # has no world, the answer is 503 carrying the fix — the same shape
+        # the hub door uses for a verdict it cannot grant.
+        try:
+            return ufer.atme(schritte=req.schritte, boden=req.boden,
+                             klang=req.klang)
+        except RuntimeError as weh:
+            raise HTTPException(status_code=503, detail=str(weh))
+
+    @app.get("/v1/ufer/klang")
+    def ufer_klang() -> FileResponse:
+        # The KlangHarmonie the last breath recorded. Excluded and missing
+        # look identical from outside (410) — the hub door's rule for doors
+        # that must not confirm what exists. POST /v1/ufer/atme first.
+        ziel = garden.garden_dir() / ufer.KLANG_REL
+        if not ziel.exists():
+            raise HTTPException(status_code=410, detail={
+                "error": "not served",
+                "why": "POST /v1/ufer/atme first, then the chord is here"})
+        return FileResponse(ziel, media_type="audio/wav",
+                            filename="klangharmonie.wav")
 
     @app.get("/v1/shield")
     def shield_door(limit: int = 20) -> dict:
