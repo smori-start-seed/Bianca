@@ -270,8 +270,6 @@ def engine_status(model: str | None = None) -> dict:
     """Is the node's voice reachable? One cheap probe through the platform's
     own discovery (health + can_serve), so \"engine down\" surfaces in the
     daily self-check instead of the first `ask` of the morning."""
-    from openjarvis.core.config import load_config
-    from openjarvis.engine import get_engine
     want = model or os.environ.get("BIANCA_DEFAULT_MODEL", "qwen3.5:9b")
     try:
         resolved = stimme(want)

@@ -341,10 +341,11 @@ def trialog(topic, model, rounds, as_json):
     topic = " ".join(topic) or trialog_mod.default_topic()
     link = default_link()
 
-    config = load_config()
     resolved = daily.stimme(model=model)
     if resolved is None:
-        click.echo(click.style("No healthy inference engine - ollama/colibri/... not reachable", fg="red"))
+        click.echo(click.style(
+            "No healthy inference engine - ollama/colibri/... not reachable",
+            fg="red"))
         raise SystemExit(1)
     engine = resolved[1]
 
@@ -375,7 +376,6 @@ def trialog(topic, model, rounds, as_json):
 def _narrate(briefing: dict, model: str) -> str:
     """One warm paragraph about today, or '' if the engine is unavailable."""
     try:
-        config = load_config()
         resolved = daily.stimme(model=model)
         eng = resolved[1] if resolved else None
         if not eng:
