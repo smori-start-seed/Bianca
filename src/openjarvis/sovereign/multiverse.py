@@ -99,21 +99,23 @@ def _messe_jarvis(_alf_root: Path) -> Dict[str, Any]:
     """Jarvis' own voice: which inference engines answer, honestly."""
     out: Dict[str, Any] = {"welt": "Jarvis", "stimme": {}}
     try:
-        from openjarvis.core.config import load_config
-        from openjarvis.engine import get_engine
-        config = load_config()
-        soll = "ollama"  # the pin, stated where it bites (agent.py:226)
-        resolved = get_engine(config, soll)
+        from openjarvis.sovereign import daily
+        # gemessen wird, was wirklich sprechen wuerde: der gemeinsame
+        # Stimmen-Waehler (BIANCA_VOICE_ENGINE -> default -> discovery),
+        # nicht mehr der ollama-Pin
+        resolved = daily.stimme()
         out["stimme"] = {
-            "gefordert": soll,
+            "waehler": "BIANCA_VOICE_ENGINE -> default -> discovery",
             "verfuegbar": resolved is not None,
         }
-        if resolved is None:
-            out["stimme"]["warum"] = ("no inference engine available "
-                                      "(is Ollama running?)")
+        if resolved is not None:
+            out["stimme"]["engine"] = resolved[0]
+        else:
+            out["stimme"]["warum"] = ("no healthy engine - "
+                                      "ollama/colibri/... laufen nicht")
         out["gemessen"] = True
     except Exception as weh:
-        out["stimme"] = {"gefordert": "ollama", "verfuegbar": None,
+        out["stimme"] = {"verfuegbar": None,
                          "warum": f"{type(weh).__name__}: {weh}"}
         out["gemessen"] = False  # unmeasurable *is* the measurement
     return out

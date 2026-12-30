@@ -670,12 +670,12 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         from openjarvis.engine import EngineConnectionError, get_engine
 
         config = load_config()
-        resolved = get_engine(config, "ollama", model=req.model)
+        resolved = daily.stimme(model=req.model)
         if resolved is None:
             ledger.log_event("CHAT", "api chat attempted, engine unavailable (503)",
                              actor="Bianca/api")
             raise HTTPException(status_code=503,
-                                detail="no inference engine available (is Ollama running?)")
+                                detail="no healthy inference engine (BIANCA_VOICE_ENGINE, default, discovery - ollama/colibri/... )")
         engine = resolved[1]
         # Set 26: the tail is written once, in voice.py. It was open-coded
         # here twice with identical wording and once in the CLI with different
@@ -828,12 +828,12 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         from openjarvis.engine import get_engine
 
         config = load_config()
-        resolved = get_engine(config, "ollama", model=req.model)
+        resolved = daily.stimme(model=req.model)
         if resolved is None:
             ledger.log_event("TRIALOG", "api trialog attempted, engine unavailable (503)",
                              actor="Bianca/api")
             raise HTTPException(status_code=503,
-                                detail="no inference engine available (is Ollama running?)")
+                                detail="no healthy inference engine (BIANCA_VOICE_ENGINE, default, discovery - ollama/colibri/... )")
 
         out = trialog_mod.run_trialog(
             link, topic=topic, engine=resolved[1], model=req.model,
@@ -1253,10 +1253,10 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         from openjarvis.engine import EngineConnectionError, get_engine
 
         config = load_config()
-        resolved = get_engine(config, "ollama", model=req.model)
+        resolved = daily.stimme(model=req.model)
         if resolved is None:
             ledger.log_event("ASK", "api ask attempted, engine unavailable (503)", actor="Bianca/api")
-            raise HTTPException(status_code=503, detail="no inference engine available (is Ollama running?)")
+            raise HTTPException(status_code=503, detail="no healthy inference engine (BIANCA_VOICE_ENGINE, default, discovery - ollama/colibri/... )")
         engine = resolved[1]
         # Set 26: the tail is written once, in voice.py. It was open-coded
         # here twice with identical wording and once in the CLI with different

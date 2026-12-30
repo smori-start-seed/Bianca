@@ -223,9 +223,9 @@ def governed_agent_ask(
         }
 
     config = load_config()
-    resolved = get_engine(config, "ollama", model=model)
+    resolved = daily.stimme(model=model)
     if resolved is None:
-        raise RuntimeError("no inference engine available (is Ollama running?)")
+        raise RuntimeError("no healthy inference engine (owner override, default, discovery)")
     engine = resolved[1]
 
     ctx = link.prepare()

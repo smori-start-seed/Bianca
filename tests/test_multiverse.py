@@ -62,11 +62,15 @@ def test_colorverse_kernel_and_sky_measured(karte):
 
 
 def test_jarvis_voice_is_measured_even_when_silent(karte):
-    # a silent voice is a measurement, not a failure of the map
+    # a silent voice is a measurement, not a failure of the map; the map
+    # measures the shared selector (BIANCA_VOICE_ENGINE -> default -> discovery),
+    # not the old ollama pin
     j = next(w for w in karte["welten"] if w["welt"] == "Jarvis")
     assert j["gemessen"] is True
-    assert j["stimme"]["gefordert"] == "ollama"
+    assert j["stimme"]["waehler"] == "BIANCA_VOICE_ENGINE -> default -> discovery"
     assert j["stimme"]["verfuegbar"] in (True, False)
+    if j["stimme"]["verfuegbar"]:
+        assert "engine" in j["stimme"]
 
 
 def test_multiverse_door_serves_the_map():
