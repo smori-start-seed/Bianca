@@ -665,17 +665,16 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         composed = compose_query(last, context="Bianca node via API chat")
         recommended = composed["final"]["next"]
 
-        from openjarvis.core.config import load_config
         from openjarvis.core.types import Message, Role
-        from openjarvis.engine import EngineConnectionError, get_engine
+        from openjarvis.engine import EngineConnectionError
 
-        config = load_config()
-        resolved = get_engine(config, "ollama", model=req.model)
+        resolved = daily.stimme(model=req.model)
         if resolved is None:
             ledger.log_event("CHAT", "api chat attempted, engine unavailable (503)",
                              actor="Bianca/api")
             raise HTTPException(status_code=503,
-                                detail="no inference engine available (is Ollama running?)")
+                                detail="no healthy inference engine "
+                                "(owner override, default, discovery)")
         engine = resolved[1]
         # Set 26: the tail is written once, in voice.py. It was open-coded
         # here twice with identical wording and once in the CLI with different
@@ -823,17 +822,15 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             _hold("POST /v1/trialog", "topic", topic_v, topic, ledger,
                   "api trialog refused at the topic")
 
-        from openjarvis.core.config import load_config
         from openjarvis.core.types import Message, Role
-        from openjarvis.engine import get_engine
 
-        config = load_config()
-        resolved = get_engine(config, "ollama", model=req.model)
+        resolved = daily.stimme(model=req.model)
         if resolved is None:
             ledger.log_event("TRIALOG", "api trialog attempted, engine unavailable (503)",
                              actor="Bianca/api")
             raise HTTPException(status_code=503,
-                                detail="no inference engine available (is Ollama running?)")
+                                detail="no healthy inference engine "
+                                "(owner override, default, discovery)")
 
         out = trialog_mod.run_trialog(
             link, topic=topic, engine=resolved[1], model=req.model,
@@ -1248,15 +1245,14 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         composed = compose_query(req.query, context="Bianca node via API")
         recommended = composed["final"]["next"]
 
-        from openjarvis.core.config import load_config
         from openjarvis.core.types import Message, Role
-        from openjarvis.engine import EngineConnectionError, get_engine
+        from openjarvis.engine import EngineConnectionError
 
-        config = load_config()
-        resolved = get_engine(config, "ollama", model=req.model)
+        resolved = daily.stimme(model=req.model)
         if resolved is None:
             ledger.log_event("ASK", "api ask attempted, engine unavailable (503)", actor="Bianca/api")
-            raise HTTPException(status_code=503, detail="no inference engine available (is Ollama running?)")
+            raise HTTPException(status_code=503, detail="no healthy inference engine "
+                                "(owner override, default, discovery)")
         engine = resolved[1]
         # Set 26: the tail is written once, in voice.py. It was open-coded
         # here twice with identical wording and once in the CLI with different

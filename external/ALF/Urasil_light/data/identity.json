@@ -2,9 +2,9 @@
     "name": "SILKY_EDGE",
     "version": 1,
     "zyklus": {
-        "sonne": 6,
-        "mond": 6,
-        "tag": 6
+        "sonne": 1,
+        "mond": 1,
+        "tag": 13
     },
     "erfahrung": [
         {
@@ -25091,83 +25091,6 @@
     "werte_teilen": {
         "historie": [
             {
-                "zeit": "2026-02-25T20:18:18.017305Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.2,
-                "score_gesamt": 0.36000000000000004,
-                "empfehlung": "vorsichtig"
-            },
-            {
-                "zeit": "2026-02-25T20:22:27.112246Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.6000000000000001,
-                "score_gesamt": -0.040000000000000036,
-                "empfehlung": "symbolisch"
-            },
-            {
-                "zeit": "2026-02-25T20:26:34.932393Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.2,
-                "score_gesamt": 0.36000000000000004,
-                "empfehlung": "vorsichtig"
-            },
-            {
-                "zeit": "2026-02-25T20:31:03.034884Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.2,
-                "score_gesamt": 0.36000000000000004,
-                "empfehlung": "vorsichtig"
-            },
-            {
-                "zeit": "2026-02-25T20:33:24.588033Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.2,
-                "score_gesamt": 0.36000000000000004,
-                "empfehlung": "vorsichtig"
-            },
-            {
-                "zeit": "2026-02-25T20:35:46.587150Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.2,
-                "score_gesamt": 0.36000000000000004,
-                "empfehlung": "vorsichtig"
-            },
-            {
-                "zeit": "2026-02-25T20:39:03.693390Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.6000000000000001,
-                "score_gesamt": -0.040000000000000036,
-                "empfehlung": "symbolisch"
-            },
-            {
                 "zeit": "2026-02-25T20:45:47.244318Z",
                 "kontext_id": "simon",
                 "kontext_typ": "privat",
@@ -36089,15 +36012,92 @@
                 "risiko": 0.1,
                 "score_gesamt": 0.42,
                 "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:24:32.237632Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:24:44.470286Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:24:53.175847Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:25:08.670712Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:25:17.645211Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:25:24.360263Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:28:03.273740Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
             }
         ],
-        "gesamt_interaktionen": 1223,
+        "gesamt_interaktionen": 1230,
         "vertrauen_zu_kontexten": {
             "simon": 0.27999999999999997,
             "du": 0.3
         },
         "bewertungs_statistik": {
-            "vorsichtig": 8
+            "vorsichtig": 15
         }
     },
     "rueckmeldung": {
@@ -46065,6 +46065,181 @@
             "mandat": {},
             "modus": "fokus",
             "deutung": "Gef\u00fchl dahinter: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Direkt: Gef\u00fchl dahinter: ein wort fuer den zyklus \u2014 ich sp\u00fcre da etwas Warmes.",
+            "zyklus": {
+                "sonne": 7,
+                "mond": 7,
+                "tag": 7
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:24:32.238981",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:24:32.237632Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "fokus",
+            "deutung": "Gef\u00fchl dahinter: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Direkt: Gef\u00fchl dahinter: ein wort fuer den zyklus \u2014 intuitiv betrachtet\u2026",
+            "zyklus": {
+                "sonne": 8,
+                "mond": 8,
+                "tag": 8
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:24:44.471576",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:24:44.470286Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "fokus",
+            "deutung": "Gef\u00fchl dahinter: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Direkt: Tiefer Gedanke: ein wort fuer den zyklus \u2014 intuitiv betrachtet\u2026",
+            "zyklus": {
+                "sonne": 9,
+                "mond": 9,
+                "tag": 9
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:24:53.177657",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:24:53.175847Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "fokus",
+            "deutung": "Tiefer Gedanke: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Alternative Sicht: Tiefer Gedanke: ein wort fuer den zyklus \u2014 intuitiv betrachtet\u2026",
+            "zyklus": {
+                "sonne": 10,
+                "mond": 10,
+                "tag": 10
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:25:08.671970",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:25:08.670712Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "variation",
+            "deutung": "Tiefer Gedanke: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Alternative Sicht: Tiefer Gedanke: ein wort fuer den zyklus \u2014 intuitiv betrachtet\u2026",
+            "zyklus": {
+                "sonne": 11,
+                "mond": 11,
+                "tag": 11
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:25:17.646560",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:25:17.645211Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "variation",
+            "deutung": "Tiefer Gedanke: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Alternative Sicht: ein wort fuer den zyklus",
+            "zyklus": {
+                "sonne": 0,
+                "mond": 0,
+                "tag": 12
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:25:24.361391",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:25:24.360263Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "variation",
+            "deutung": "ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Alternative Sicht: ein wort fuer den zyklus",
+            "zyklus": {
+                "sonne": 1,
+                "mond": 1,
+                "tag": 13
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:28:03.274861",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:28:03.273740Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "variation",
+            "deutung": "ein wort fuer den zyklus",
             "input": "ein wort fuer den zyklus"
         }
     ],

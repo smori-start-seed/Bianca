@@ -158,8 +158,7 @@ def governed_agent_ask(
     not say which door answered it would be evidence without provenance.
     """
     from openjarvis.agents.orchestrator import OrchestratorAgent
-    from openjarvis.core.config import load_config
-    from openjarvis.engine import EngineConnectionError, get_engine
+    from openjarvis.engine import EngineConnectionError
     from openjarvis.sovereign.bridge import compose_query
     from openjarvis.sovereign.logger import InteractionLogger
 
@@ -222,10 +221,10 @@ def governed_agent_ask(
             },
         }
 
-    config = load_config()
-    resolved = get_engine(config, "ollama", model=model)
+    resolved = daily.stimme(model=model)
     if resolved is None:
-        raise RuntimeError("no inference engine available (is Ollama running?)")
+        raise RuntimeError("no healthy inference engine "
+                           "(owner override, default, discovery)")
     engine = resolved[1]
 
     ctx = link.prepare()

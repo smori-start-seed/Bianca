@@ -234,15 +234,45 @@ def previous_day_next(note_dir: Path | None = None) -> str | None:
     return None
 
 
+def stimme(model: str | None = None):
+    """Waehlt Jarvis' Stimme - alle von Jarvis vorgeschlagenen, nicht eine.
+
+    Frueher war die Stimme fest auf ollama genagelt (get_engine(config,
+    "ollama", ...) an sieben Stellen). Jetzt entscheidet die Reihe:
+      1. BIANCA_VOICE_ENGINE - die Hand des Owners, wenn sie einen Namen nennt;
+      2. die konfigurierte Default-Engine samt benanntem Fallback
+         (get_engine(config, None, model));
+      3. jede registrierte, gesunde Engine in Discovery-Reihenfolge - ollama,
+         colibri, llamacpp, lmstudio, vllm, ... - bevorzugt eine, die das
+         angefragte Modell wirklich bedienen kann.
+    Liefert (key, engine) oder None - None heisst ehrlich: nichts ist gesund.
+    """
+    from openjarvis.core.config import load_config
+    from openjarvis.engine import discover_engines, get_engine
+
+    config = load_config()
+    erzwungen = os.environ.get("BIANCA_VOICE_ENGINE")
+    if erzwungen:
+        resolved = get_engine(config, erzwungen, model=model)
+        if resolved is not None:
+            return resolved
+    resolved = get_engine(config, None, model=model)
+    if resolved is not None:
+        return resolved
+    gesunde = discover_engines(config)
+    for key, engine in gesunde:
+        if model is None or engine.can_serve(model):
+            return (key, engine)
+    return gesunde[0] if gesunde else None
+
+
 def engine_status(model: str | None = None) -> dict:
     """Is the node's voice reachable? One cheap probe through the platform's
     own discovery (health + can_serve), so \"engine down\" surfaces in the
     daily self-check instead of the first `ask` of the morning."""
-    from openjarvis.core.config import load_config
-    from openjarvis.engine import get_engine
     want = model or os.environ.get("BIANCA_DEFAULT_MODEL", "qwen3.5:9b")
     try:
-        resolved = get_engine(load_config(), "ollama", model=want)
+        resolved = stimme(want)
     except Exception as exc:  # the health probe itself may fail closed
         return {"engine": "down", "why": f"{type(exc).__name__}: {exc}"}
     if resolved is None:

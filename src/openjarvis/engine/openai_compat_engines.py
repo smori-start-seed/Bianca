@@ -7,6 +7,10 @@ from openjarvis.engine._openai_compat import _OpenAICompatibleEngine
 
 _ENGINES = {
     "vllm": ("VLLMEngine", "http://localhost:8000", "/v1"),
+    # colibri (JustVugg/colibri, hierarchischer MoE-Server) bedient denselben
+    # Default-Port wie vllm - auf demselben Host entscheidet can_serve()/die
+    # Modellliste, wer wirklich spricht; abweichenden Port via COLIBRI_HOST.
+    "colibri": ("ColibriEngine", "http://localhost:8000", "/v1"),
     "sglang": ("SGLangEngine", "http://localhost:30000", "/v1"),
     "llamacpp": ("LlamaCppEngine", "http://localhost:8080", "/v1"),
     "mlx": ("MLXEngine", "http://localhost:8080", "/v1"),
