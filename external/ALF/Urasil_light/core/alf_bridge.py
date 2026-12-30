@@ -7,14 +7,14 @@
 # - Kein user_input() — autonome decide() Methode
 # - Frequenzen aus EML direkt verarbeitet
 
-from identity import Identity
-from zyklus import Zyklus
-from seed import Seed
-from silky_edge import SilkyEdge
-from erfahrung import Erfahrung
-from interpretation import Interpretation
-from rueckmeldung import Rueckmeldung
-from frequency import FrequencyEngine, Frequency, FrequencyType
+from .identity import Identity
+from .zyklus import Zyklus
+from .seed import Seed
+from .silky_edge import SilkyEdge
+from .erfahrung import Erfahrung
+from .interpretation import Interpretation
+from .rueckmeldung import Rueckmeldung
+from .frequency import FrequencyEngine, Frequency, FrequencyType
 
 
 class UrasilAgent:
