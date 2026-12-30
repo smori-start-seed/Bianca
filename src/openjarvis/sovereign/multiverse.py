@@ -22,7 +22,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict
 
-from openjarvis.sovereign import garden, ufer
+from openjarvis.sovereign import garden
+
+try:  # ufer lebt im eigenen PR - die Karte degradiert, statt zu fordern
+    from openjarvis.sovereign import ufer
+except ImportError:  # noqa: F401 - gemessen wird auch ohne ihn
+    ufer = None
 from openjarvis.sovereign.link import default_alf_root, default_link
 
 
@@ -58,12 +63,34 @@ def _messe_colorverse(_alf_root: Path) -> Dict[str, Any]:
     ort = garden.colorverse_dir()
     out: Dict[str, Any] = {"welt": "Colorverse", "pfad": str(ort)}
     out["kernel_vollstaendig"] = not garden.status().get("kernel", {}).get("missing")
-    himmel_bild = ufer.himmel()
-    out["himmel"] = {
-        "urspruenge": himmel_bild["urspruenge"],
-        "bestaetigt": himmel_bild["bestaetigt"],
-        "konsens": himmel_bild["konsens"],
-    }
+    if ufer is not None:
+        himmel_bild = ufer.himmel()
+        out["himmel"] = {
+            "urspruenge": himmel_bild["urspruenge"],
+            "bestaetigt": himmel_bild["bestaetigt"],
+            "konsens": himmel_bild["konsens"],
+        }
+    else:
+        # die Tuer ist noch nicht gebaut - die Datei wird direkt gemessen
+        import json as _json
+        datei = ort / "huellen_archiv.jsonl"
+        eintraege = []
+        if datei.exists():
+            try:
+                with open(datei, "r", encoding="utf-8") as f:
+                    for zeile in f:
+                        try:
+                            eintraege.append(_json.loads(zeile))
+                        except ValueError:
+                            continue  # verweht
+            except OSError:
+                pass
+        out["himmel"] = {
+            "urspruenge": len(eintraege),
+            "bestaetigt": sum(1 for e in eintraege
+                              if e.get("stimmen", 0) >= 2),
+            "konsens": 2,
+        }
     out["gemessen"] = (ort / "engine.py").exists()
     return out
 

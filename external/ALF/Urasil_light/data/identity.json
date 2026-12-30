@@ -2,9 +2,9 @@
     "name": "SILKY_EDGE",
     "version": 1,
     "zyklus": {
-        "sonne": 4,
-        "mond": 4,
-        "tag": 4
+        "sonne": 5,
+        "mond": 5,
+        "tag": 5
     },
     "erfahrung": [
         {
@@ -25091,17 +25091,6 @@
     "werte_teilen": {
         "historie": [
             {
-                "zeit": "2026-02-25T20:12:59.549113Z",
-                "kontext_id": "simon",
-                "kontext_typ": "privat",
-                "werte": 0.5,
-                "vertrauen": 0.3,
-                "kontext_score": 0.9,
-                "risiko": 0.2,
-                "score_gesamt": 0.36000000000000004,
-                "empfehlung": "vorsichtig"
-            },
-            {
                 "zeit": "2026-02-25T20:15:37.907553Z",
                 "kontext_id": "simon",
                 "kontext_typ": "privat",
@@ -36089,15 +36078,26 @@
                 "risiko": 0.1,
                 "score_gesamt": 0.42,
                 "empfehlung": "vorsichtig"
+            },
+            {
+                "zeit": "2026-12-30T22:05:34.445763Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
             }
         ],
-        "gesamt_interaktionen": 1221,
+        "gesamt_interaktionen": 1222,
         "vertrauen_zu_kontexten": {
             "simon": 0.27999999999999997,
             "du": 0.3
         },
         "bewertungs_statistik": {
-            "vorsichtig": 6
+            "vorsichtig": 7
         }
     },
     "rueckmeldung": {
@@ -46003,6 +46003,31 @@
             "zeit": "2026-12-30T22:05:04.280920",
             "werte_bewertung": {
                 "zeit": "2026-12-30T22:05:04.279511Z",
+                "kontext_id": "du",
+                "kontext_typ": "privat",
+                "werte": 0.4,
+                "vertrauen": 0.3,
+                "kontext_score": 0.9,
+                "risiko": 0.1,
+                "score_gesamt": 0.42,
+                "empfehlung": "vorsichtig"
+            },
+            "mandat": {},
+            "modus": "fokus",
+            "deutung": "Kreativer Impuls: ein wort fuer den zyklus",
+            "input": "ein wort fuer den zyklus"
+        },
+        {
+            "antwort": "Klarer: Direkt: Kreativer Impuls: ein wort fuer den zyklus \u2014 ich sp\u00fcre da etwas Warmes.",
+            "zyklus": {
+                "sonne": 5,
+                "mond": 5,
+                "tag": 5
+            },
+            "gold_ok": false,
+            "zeit": "2026-12-30T22:05:34.447229",
+            "werte_bewertung": {
+                "zeit": "2026-12-30T22:05:34.445763Z",
                 "kontext_id": "du",
                 "kontext_typ": "privat",
                 "werte": 0.4,
