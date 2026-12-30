@@ -8,11 +8,8 @@ actually breathing is a manual probe on a host that has the sibling clone.
 """
 
 import json
-import os
-from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from openjarvis.sovereign import ufer
 
