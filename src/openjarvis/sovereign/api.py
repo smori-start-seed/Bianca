@@ -41,13 +41,13 @@ import os
 import secrets
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import AfterValidator, BaseModel, Field
 
 from openjarvis import __version__
-from openjarvis.sovereign import daily, garden, hub, motor, multiverse, session as session_mod, shield, snake, ufer
+from openjarvis.sovereign import daily, garden, hub, motor, mund, multiverse, session as session_mod, shield, snake, ufer
 from openjarvis.sovereign import trialog as trialog_mod
 from openjarvis.sovereign import external_agents
 from openjarvis.sovereign.bridge import compose_query
@@ -259,6 +259,13 @@ class SessionRequest(BaseModel):
 
 class SessionSayRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
+
+
+class TTSRequest(BaseModel):
+    text: str
+    character: str = "bianca"
+    voice: str = ""
+    speed: float = 1.0
 
 
 class UferAtmeRequest(BaseModel):
@@ -544,6 +551,24 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
                 "why": "POST /v1/ufer/atme first, then the chord is here"})
         return FileResponse(ziel, media_type="audio/wav",
                             filename="klangharmonie.wav")
+
+    @app.post("/v1/tts")
+    def tts_door(req: TTSRequest) -> Response:
+        # The speaking voice is a choice, not a pin — mund() walks the same
+        # chain the thinking voice does (owner override, character's voice,
+        # discovery) and returns None when nobody can speak. That None is
+        # 503 carrying the chooser chain, the same honest shape the ask
+        # door uses for "no healthy inference engine".
+        resultat = mund.mund(req.text, character=req.character,
+                             voice=req.voice or None, speed=req.speed)
+        if resultat is None:
+            status = mund.mund_status()
+            raise HTTPException(status_code=503, detail={
+                "error": "no healthy speech backend",
+                "waehler": status["waehler"],
+                "verfuegbar": status["verfuegbar"]})
+        return Response(content=resultat.audio, media_type="audio/wav",
+                        headers={"Content-Disposition": 'inline; filename="mund.wav"'})
 
     @app.get("/v1/shield")
     def shield_door(limit: int = 20) -> dict:
