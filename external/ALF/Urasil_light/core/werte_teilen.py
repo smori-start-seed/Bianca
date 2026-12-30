@@ -333,6 +333,13 @@ class WerteTeilen:
             kontext_id: Der verwendete Kontext-Identifier
         """
         state = self.identitaet["werte_teilen"]
+        # aeltere Identitaeten tragen die neuen Felder noch nicht - mit
+        # neutralem Anfang degradieren statt schluesseln (gemessen an
+        # identity.json ohne bewertungs_statistik)
+        state.setdefault("gesamt_interaktionen", 0)
+        state.setdefault("historie", [])
+        state.setdefault("bewertungs_statistik", {})
+        state.setdefault("vertrauen_zu_kontexten", {})
         state["gesamt_interaktionen"] += 1
         state["historie"].append(ergebnis)
         

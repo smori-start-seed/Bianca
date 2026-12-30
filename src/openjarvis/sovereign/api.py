@@ -47,7 +47,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import AfterValidator, BaseModel, Field
 
 from openjarvis import __version__
-from openjarvis.sovereign import daily, garden, hub, motor, session as session_mod, shield, snake
+from openjarvis.sovereign import daily, garden, hub, motor, multiverse, session as session_mod, shield, snake
 from openjarvis.sovereign import trialog as trialog_mod
 from openjarvis.sovereign import external_agents
 from openjarvis.sovereign.bridge import compose_query
@@ -484,6 +484,17 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # The frame stays. The last thing the kernel was is still a fact about
         # the kernel; deleting it would make the garden lie by omission.
         return garden.stop()
+
+    @app.get("/v1/multiverse")
+    def multiverse_door() -> dict:
+        # The Multiverse School's rule, applied to this node: a number that
+        # cannot be measured may not be published; a number that has been
+        # measured must be published — with the measurement beside it. Every
+        # world at the shore (Urasil, ALF, Colorverse, Jarvis' own voice) is
+        # measured live through the doors that already exist. The map never
+        # raises: a world that cannot be measured is reported unmeasurable,
+        # with the reason named — which is a measurement too.
+        return multiverse.karte()
 
     @app.get("/v1/shield")
     def shield_door(limit: int = 20) -> dict:
