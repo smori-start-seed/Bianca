@@ -51,7 +51,7 @@ Three ideas carry the whole thing:
 ## Start here
 
 ```bash
-cd /home/sam/Repos/Bianca
+cd ~/Repos/Bianca
 .venv/bin/bianca-sovereign context     # who am I, what values am I holding
 .venv/bin/bianca-sovereign ask "what should we research next?"
 .venv/bin/bianca-sovereign serve --host 127.0.0.1 --port 8712   # then open the face
@@ -803,7 +803,7 @@ after editing `pyproject.toml` you must refresh that metadata (see
 clean or sync:
 
 ```bash
-cd /home/sam/Repos/Bianca
+cd ~/Repos/Bianca
 uv sync --python 3.13 --extra server --extra dev
 make build          # rebuilds openjarvis_rust
 ```
