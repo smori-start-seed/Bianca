@@ -965,7 +965,7 @@ footer{
             <textarea class="field" id="ask-q" data-n="ask"
               placeholder="z.B. Worauf sollen wir uns fokussieren?"></textarea>
             <div class="btnrow">
-              <button class="btn" id="ask-btn" data-w="ask">fragen</button>
+              <button class="btn" id="ask-btn" data-w="ask">fragen</button><button class="btn" id="ask-spk" title="Antwort sprechen">🔊</button>
               <span class="hint">Harmony-komponiert · vor der Inferenz bewertet</span>
             </div>
             <div id="ask-out" class="out">…</div>
@@ -3743,7 +3743,40 @@ function boot(){
   }
 }
 if (document.readyState === "loading"){
-  document.addEventListener("DOMContentLoaded", boot);
+  // The mouth: the speaking voice is a choice, not a pin. Any element
+// with class "spk" names its source (data-spk = element id); the text is
+// read from there and spoken through POST /v1/tts. A 503 carries the
+// chooser chain — shown as-is, because a hidden reason is a hidden choice.
+function speakText(text, btn){
+  if (!text || !text.trim()){ return; }
+  var alt = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = "…"; }
+  // plain fetch: fetchJson parses JSON and keeps no raw Response — audio
+  // needs the untouched body, so this door does its own fetch.
+  fetch("/v1/tts", {method:"POST", headers:{"Content-Type":"application/json"},
+    body:body({text:text, character:"bianca"})}).then(function(r){
+    if (btn){ btn.disabled = false; btn.textContent = alt; }
+    if (!r.ok){
+      return r.json().catch(function(){ return {}; }).then(function(d){
+        var det = (d && d.detail) ? d.detail : d;
+        alert("Mund stumm: " + (typeof det === "string" ? det : JSON.stringify(det)));
+      });
+    }
+    return r.blob().then(function(bl){
+      var el = document.createElement("audio");
+      el.src = URL.createObjectURL(bl);
+      el.play();
+    });
+  }).catch(function(){ if (btn){ btn.disabled = false; btn.textContent = alt; } });
+}
+document.addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest(".spk") : null;
+  if (!b){ return; }
+  var quelle = b.getAttribute("data-spk") || (b.id === "ask-spk" ? "ask-out" : "");
+  var ziel = quelle ? document.getElementById(quelle) : null;
+  speakText(ziel ? ziel.textContent : "", b);
+});
+document.addEventListener("DOMContentLoaded", boot);
 } else { boot(); }
 </script>
 </body>

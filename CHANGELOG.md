@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-30
+
+### Added
+- The mouth (`sovereign/mund.py`): the speaking voice is a choice, not a pin — `mund()` walks the same chain as the thinking voice (`BIANCA_TTS_ENGINE` override, the character's mapped voice, then discovery over every registered TTS backend) and returns an honest `None` when nobody can speak.
+- Character → voice mapping, one writer: jarvis → kokoro `am_adam`, bianca → espeak `de`, urasil_light → espeak `de`.
+- espeak-ng TTS backend (`speech/espeak_tts.py`): the local, dependency-free German voice — WAV out, honest health, deflection names the fix.
+- `POST /v1/tts`: speaks through the chosen mouth; 503 carries the chooser chain (`waehler`, `verfuegbar`) instead of a bare error.
+- Sovereign face: speaker button beside the ask button; `speakText()` reads the answer aloud through `/v1/tts`.
+
+### Context
+- This release closes the version split: one continuous line on GitHub — 1.0.4 base, then the FARB-OS solutions (ufer #11, multiverse #12, stimme #13), then the speaking voice. The local-only development history was retired by owner decision; the through-line is rebuilt and measured here.
+
 ## [1.0.4] - 2026-10-26
 
 ### Added
