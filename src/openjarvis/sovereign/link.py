@@ -35,7 +35,7 @@ def default_alf_root() -> Path:
     local = Path(__file__).resolve().parents[3] / "external" / "ALF"
     if local.exists():
         return local
-    return Path("/home/sam/Repos/ALF")
+    return Path.home() / "Repos" / "ALF"
 
 
 def default_module_root() -> Path:

@@ -30,7 +30,7 @@ def notes_dir() -> Path:
 
 def ledger_dir() -> Path:
     """Single source of truth for the Interaction Ledger location."""
-    return Path(os.environ.get("BIANCA_LEDGER_DIR", "/home/sam/Repos/Bianca/ledger"))
+    return Path(os.environ.get("BIANCA_LEDGER_DIR", str(Path.home() / "Repos" / "Bianca" / "ledger")))
 
 
 def units_dir() -> Path:

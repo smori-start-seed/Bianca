@@ -231,7 +231,7 @@ def colorverse_dir() -> Path:
     local2 = Path(__file__).resolve().parents[3] / "external" / "Colorverse"
     if local2.exists():
         return local2
-    return Path("/home/sam/Repos/ALF") / "Colorverse"
+    return Path.home() / "Repos" / "ALF" / "Colorverse"
 
 
 def garden_dir() -> Path:

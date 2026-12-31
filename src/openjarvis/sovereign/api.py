@@ -484,7 +484,7 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             "ok": True,
             "name": "bianca",
             "version": APP_VERSION,
-            "soul": "/home/sam/.openjarvis/SOUL.md",
+            "soul": str(Path.home() / ".openjarvis" / "SOUL.md"),
             "cycle": ctx["cycle_state"],
             "gold_loaded": ctx["gold_manifest"],
         }
