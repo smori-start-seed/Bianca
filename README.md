@@ -1,74 +1,72 @@
-# Bianca
+# Bianca — Die Souveräne
 
-A sovereign fork of [OpenJarvis](https://github.com/open-jarvis/OpenJarvis)
-(Apache-2.0), tailored for single-owner, offline-first use. Personal AI on
-your devices, governed by your values.
+> *Personal AI, on personal devices, governed by personal values.
+> Ein souveräner Fork von OpenJarvis — mit einer Tür, die nein sagt
+> und ihre Gründe zeigt.*
 
-## What it is
+---
 
-Bianca keeps the full OpenJarvis platform (42 CLI commands, agents, Rust
-extension, evaluation harness) and adds a **sovereignty layer** in
-`src/openjarvis/sovereign/` — a door that says *no* and shows its reasons.
+## Was dies ist
 
-- **Fork base**: commit `93c1f87`, 7 commits past the `v1.0.4` tag
-- **Version**: `1.0.7+bianca.93c1f87` (static, derived from installed distribution)
-- **License**: Apache-2.0 (inherited from OpenJarvis)
+Bianca ist ein **souveräner Fork** von [OpenJarvis](https://github.com/open-jarvis/OpenJarvis)
+(Apache-2.0), tailored for single-owner, offline-first use.
 
-## The sovereignty layer
+- **Fork Base**: Commit `93c1f87`, 7 Commits past `v1.0.4`
+- **Version**: `1.0.4+bianca.93c1f87`
+- **License**: Apache-2.0 (geerbt von OpenJarvis)
 
-All Bianca-specific code lives in `src/openjarvis/sovereign/` and is
-**additive** — it hooks into existing platform seams without modifying
-core platform logic.
+## Die Souveränitäts-Schicht
 
-Key components:
+Alles Bianca-Spezifische lebt in `src/openjarvis/sovereign/` und ist
+**additiv** — es hookt in bestehende Platform-Seams ohne Kern-Logik zu ändern.
 
-| Module | Purpose |
-|--------|---------|
-| `link.py` | ValueGovernor — the one govern() choke point |
-| `oracle.py` | Second eye — advisory opinions, never binding |
-| `bridge.py` | Fail-closed `before_tool_call` hook |
-| `harmony.py` | Five-stage value governance |
-| `trialog.py` | Three-voice deliberation (Jarvis, Bianca, Urasil) |
-| `session.py` | Working session management |
-| `shield.py` | Deflector — every withheld action, whole |
-| `garden.py` | Colorverse integration, ungated |
-| `motor.py` | Local model server seam |
+| Modul | Zweck |
+|-------|-------|
+| `link.py` | ValueGovernor — der eine `govern()` Choke-Point |
+| `oracle.py` | Zweites Auge — beratend, niemals bindend |
+| `bridge.py` | Fail-closed `before_tool_call` Hook |
+| `harmony.py` | Fünf-Stufen-Wert-Governance |
+| `trialog.py` | Drei-Stimmen-Überlegung (Jarvis, Bianca, Urasil) |
+| `shield.py` | Deflektor — jede zurückgehaltene Aktion, ganz |
+| `garden.py` | Colorverse-Integration, ungated |
+| `motor.py` | Local Model Server Seam |
 
-## The five Gold values
+## Die fünf Gold-Werte
 
-Klarheit, Integrität, Resonanz, Tiefe, Harmonie — read from `gold.txt`,
-not hardcoded. Every judgment carries its value sources and a second opinion.
+Klarheit, Integrität, Resonanz, Tiefe, Harmonie — gelesen aus `gold.txt`,
+nicht hardcodiert. Jede Bewertung trägt ihre Wert-Quellen und eine
+Zweitmeinung.
 
-## Platform edits
+## Die Technik darunter
 
-Four small, disclosed edits outside `sovereign/`:
+- **Portable Pfade**: `Path.home()`-basiert, keine hardcodierten `/home/...`
+- **Additiv**: Keine Platform-Änderungen nötig (außer 4 kleine, disclosed)
+- **Verifikation**: `python3 scripts/verify_claims.py` re-deriviert jede prüfbare Claim
+- **Recovery**: Zum Entfernen `src/openjarvis/sovereign/` löschen
+
+## Plattform-Änderungen
+
+Vier kleine, disclosed Edits außerhalb `sovereign/`:
 
 ```bash
 git diff --name-only aea9a2a..HEAD -- src/openjarvis ':!src/openjarvis/sovereign'
 ```
 
-Three are brand plumbing (version name, source-root detector). One is a
-portability fix to the RAPL energy sampler. None carry governance logic.
+Drei sind Brand-Plumbing (Version-Name, Source-Root-Detektor). Eine ist
+ein Portability-Fix zum RAPL-Energy-Sampler. Keine trägt Governance-Logik.
 
-## Verification
-
-Every checkable claim in this project is re-derived by a script:
+## Start
 
 ```bash
-python3 scripts/verify_claims.py            # run all checks
-python3 scripts/verify_claims.py --list     # list claims without running
+.venv/bin/bianca-sovereign context     # wer bin ich, welche Werte halte ich
+.venv/bin/bianca-sovereign ask "wonach sollen wir forschen?"
+.venv/bin/bianca-sovereign serve --host 127.0.0.1 --port 8712
 ```
 
-Reports PASS / FAIL / SKIP. A FAIL means a published claim is false.
-A SKIP means the claim could not be checked on this machine.
+## Für vollständige Dokumentation
 
-## Recovery
+Siehe [BIANCA.md](BIANCA.md) für das komplette Design-Dokument.
 
-To return to stock OpenJarvis, remove `src/openjarvis/sovereign/` and revert
-the four platform edits. The fork is designed to be lifted, not divorced.
+---
 
-## For the full documentation
-
-See [BIANCA.md](BIANCA.md) for the complete design document, or the
-upstream [OpenJarvis README](https://github.com/open-jarvis/OpenJarvis)
-for platform details.
+*Eine Tür, die nein sagt — und ihre Gründe zeigt.*
