@@ -116,7 +116,7 @@ def words_that_would_trip_the_gate(text: str) -> list[str]:
     Not a re-implementation: it asks the same stem list the gate asks, so the
     proof and the gate cannot disagree about what a word is.
     """
-    low = text.lower()
+    low = ValueGovernor._lower(text)
     return [s for s in held_stems() if s in low]
 
 
