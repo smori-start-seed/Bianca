@@ -49,7 +49,7 @@ HARD_EXCLUDED = (
 
 def hub_dir() -> Path:
     """Single source of truth for the hub store (mirrors the paths hub)."""
-    return Path(os.environ.get("BIANCA_HUB_DIR", "/home/sam/Repos/Bianca/hub"))
+    return Path(os.environ.get("BIANCA_HUB_DIR", str(Path.home() / "Repos" / "Bianca" / "hub")))
 
 
 def public_dir() -> Path:
