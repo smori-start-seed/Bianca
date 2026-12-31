@@ -13,14 +13,11 @@ so a broken governor can never silently let a tool through.
 
 from __future__ import annotations
 
-import datetime as _dt
-import os
 from pathlib import Path
 from typing import Optional
 
 from openjarvis.core.types import ToolResult
-from openjarvis.sovereign import daily, shield
-from openjarvis.sovereign import voice
+from openjarvis.sovereign import daily, shield, voice
 from openjarvis.sovereign.bridge import GovernanceState, make_governance_hook
 from openjarvis.sovereign.link import default_link
 from openjarvis.tools._stubs import BaseTool, ToolSpec
@@ -67,7 +64,9 @@ class MemorySearchTool(BaseTool):
             ),
             parameters={
                 "type": "object",
-                "properties": {"query": {"type": "string", "description": "topic to search for"}},
+                "properties": {
+                    "query": {"type": "string", "description": "topic to search for"}
+                },
                 "required": ["query"],
             },
             category="memory",
@@ -98,7 +97,9 @@ class NoteRememberTool(BaseTool):
             ),
             parameters={
                 "type": "object",
-                "properties": {"note": {"type": "string", "description": "the datum to remember"}},
+                "properties": {
+                    "note": {"type": "string", "description": "the datum to remember"}
+                },
                 "required": ["note"],
             },
             category="memory",
@@ -197,7 +198,10 @@ def governed_agent_ask(
         # which is what a pre-existing test is for.
         direction = shield.open_doors(where)
         shield.record_refusal(
-            f"{where} (pre-run)", pre, query, direction=direction,
+            f"{where} (pre-run)",
+            pre,
+            query,
+            direction=direction,
         )
         return {
             "content": (
@@ -223,8 +227,9 @@ def governed_agent_ask(
 
     resolved = daily.stimme(model=model)
     if resolved is None:
-        raise RuntimeError("no healthy inference engine "
-                           "(owner override, default, discovery)")
+        raise RuntimeError(
+            "no healthy inference engine (owner override, default, discovery)"
+        )
     engine = resolved[1]
 
     ctx = link.prepare()
@@ -261,8 +266,9 @@ def governed_agent_ask(
             f"before_tool_call · {denied['tool']}",
             denied["verdict"],
             denied["tool"],
-            direction=shield.open_doors(f"before_tool_call · {denied['tool']}",
-                                        kind="tool"),
+            direction=shield.open_doors(
+                f"before_tool_call · {denied['tool']}", kind="tool"
+            ),
         )
 
     ledger = InteractionLogger(str(ledger_dir))
@@ -271,21 +277,24 @@ def governed_agent_ask(
     # content is the last unread datum on that theme. Read, don't gate.
     reply_v = link.govern(result.content or "")
     ledger.log_event(
-            "AGENT_RUN",
-            f"turns={result.turns} tools={len(result.tool_results)} "
-            f"denied={len(state.denied)} checks={len(state.checks)} "
-            f"reply={reply_v['verdict']} "
-            f"eye={reply_v.get('oracle', {}).get('vote')}",
-            actor="Bianca/agent",
-        )
+        "AGENT_RUN",
+        f"turns={result.turns} tools={len(result.tool_results)} "
+        f"denied={len(state.denied)} checks={len(state.checks)} "
+        f"reply={reply_v['verdict']} "
+        f"eye={reply_v.get('oracle', {}).get('vote')}",
+        actor="Bianca/agent",
+    )
     # Set 28: the other half of the mirror. A run that was not held is an
     # answer, and it is recorded beside the refusals this same run produced —
     # which is the only balance the owner asked for (15 C). `record_grown`
     # ignores a held verdict itself, so a refused run cannot land in it.
     shield.record_grown(
         where,
-        reply_v, query, uracil=ctx["cycle_state"],
-        turns=result.turns, tools=len(result.tool_results),
+        reply_v,
+        query,
+        uracil=ctx["cycle_state"],
+        turns=result.turns,
+        tools=len(result.tool_results),
     )
     return {
         "content": result.content,
@@ -309,7 +318,11 @@ def governed_agent_ask(
 #: would drift from the tools on the first rename. The tool class is the only
 #: place a tool is named.
 def _agent_tools(ledger_dir: Optional[Path] = None) -> list[BaseTool]:
-    return [MemorySearchTool(ledger_dir), NoteRememberTool(), LedgerStatsTool(ledger_dir)]
+    return [
+        MemorySearchTool(ledger_dir),
+        NoteRememberTool(),
+        LedgerStatsTool(ledger_dir),
+    ]
 
 
 def tool_inventory(ledger_dir: Optional[Path] = None) -> list[dict[str, object]]:
@@ -322,10 +335,12 @@ def tool_inventory(ledger_dir: Optional[Path] = None) -> list[dict[str, object]]
     out: list[dict[str, object]] = []
     for tool in _agent_tools(ledger_dir):
         spec = tool.spec
-        out.append({
-            "name": spec.name,
-            "category": spec.category,
-            "description": spec.description,
-            "parameters": spec.parameters,
-        })
+        out.append(
+            {
+                "name": spec.name,
+                "category": spec.category,
+                "description": spec.description,
+                "parameters": spec.parameters,
+            }
+        )
     return out

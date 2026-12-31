@@ -30,7 +30,8 @@ def test_map_never_raises_and_counts_honestly(karte):
     assert karte["lebendig"] <= karte["gesamt"]
     # what is missing is named, not hidden
     assert karte["was_fehlt"] == [
-        w["welt"] for w in karte["welten"] if not w.get("gemessen")]
+        w["welt"] for w in karte["welten"] if not w.get("gemessen")
+    ]
 
 
 def test_urasil_cycle_is_measured_not_shaped(karte):
@@ -79,6 +80,7 @@ def test_multiverse_door_serves_the_map():
     from fastapi.testclient import TestClient
 
     from openjarvis.sovereign.api import create_app
+
     client = TestClient(create_app(ledger_dir=str(Path(tempfile.mkdtemp()))))
     r = client.get("/v1/multiverse")
     assert r.status_code == 200
@@ -98,15 +100,20 @@ def test_urasil_pipeline_actually_ticks(tmp_path):
     z_vorher = vorher.get("zyklus", {})
 
     import subprocess
+
     ergebnis = subprocess.run(
         [sys.executable, "-m", "runtime.main"],
-        cwd=str(urasil_root), input="ein wort fuer den zyklus\n",
-        capture_output=True, text=True, timeout=120)
+        cwd=str(urasil_root),
+        input="ein wort fuer den zyklus\n",
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
     assert ergebnis.returncode == 0, ergebnis.stderr[-400:]
 
     nachher = json.loads(identity.read_text(encoding="utf-8"))
     z_nachher = nachher.get("zyklus", {})
     advanced = any(
-        z_nachher.get(k, 0) > z_vorher.get(k, 0)
-        for k in ("sonne", "mond", "tag"))
+        z_nachher.get(k, 0) > z_vorher.get(k, 0) for k in ("sonne", "mond", "tag")
+    )
     assert advanced, f"Zyklus tickte nicht: {z_vorher} -> {z_nachher}"

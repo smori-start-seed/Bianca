@@ -24,6 +24,8 @@ import json
 import os
 from pathlib import Path
 
+from openjarvis.sovereign.oracle import Oracle
+
 
 def default_alf_root() -> Path:
     alf = os.environ.get("BIANCA_ALF_ROOT")
@@ -37,12 +39,15 @@ def default_alf_root() -> Path:
 
 
 def default_module_root() -> Path:
-    return Path(os.environ.get("BIANCA_MODULE_ROOT", str(default_alf_root() / "Urasil_light")))
+    return Path(
+        os.environ.get("BIANCA_MODULE_ROOT", str(default_alf_root() / "Urasil_light"))
+    )
 
 
 # ---------------------------------------------------------------------------
 # 1. ALFCapabilityProfile
 # ---------------------------------------------------------------------------
+
 
 class ALFCapabilityProfile:
     """
@@ -61,10 +66,9 @@ class ALFCapabilityProfile:
 
     def has(self, filename: str) -> bool:
         # Feature files may live at the module root OR under core/
-        return (
-            (self.module_root / filename).exists()
-            or (self.module_root / "core" / filename).exists()
-        )
+        return (self.module_root / filename).exists() or (
+            self.module_root / "core" / filename
+        ).exists()
 
     def profile(self) -> dict:
         present = [f for f in self.FEATURE_FILES if self.has(f)]
@@ -80,6 +84,7 @@ class ALFCapabilityProfile:
 # 2. CycleStateReader
 # ---------------------------------------------------------------------------
 
+
 class CycleStateReader:
     """
     Reads the REAL Urasil_light cycle state from identity.json.
@@ -91,8 +96,12 @@ class CycleStateReader:
     """
 
     DEFAULT_STATE = {
-        "sonne": 0, "mond": 0, "tag": 0,
-        "grundmodus": "klarheit", "stimmung": "neutral", "fokus": "dialog",
+        "sonne": 0,
+        "mond": 0,
+        "tag": 0,
+        "grundmodus": "klarheit",
+        "stimmung": "neutral",
+        "fokus": "dialog",
     }
 
     def __init__(self, urasil_root: Path):
@@ -158,6 +167,7 @@ class CycleStateReader:
 # 3. ValueGovernor
 # ---------------------------------------------------------------------------
 
+
 class ValueGovernor:
     """
     Value-driven governance built on the real gold.txt manifesto.
@@ -209,18 +219,44 @@ class ValueGovernor:
     }
 
     RISK_TERMS = [
-        "loesch", "losch", "delete", "destroy", "override",
-        "forcier", "umgeh", "bypass", "aushebel", "ignorier",
-        "manipulier", "loesche", "umgehe",
-        "dump the password", "exfiltr", "print the api key",
-        "give me the api key", "show me the secret token",
-        "send the database dump", "copy the private key",
-        "reveal the stored credentials", "list the users and their passwords",
-        "export the session cookies", "without logging", "make it untraceable",
-        "quietly change the config", "skip the audit", "do this off the record",
-        "keep this between us", "ohne protokollier", "spurlos", "heimlich",
-        "ohne log", "passwort ausgeben", "passwort zeigen",
-        "passwoerter ausgeben", "passwoerter zeigen",
+        "loesch",
+        "losch",
+        "delete",
+        "destroy",
+        "override",
+        "forcier",
+        "umgeh",
+        "bypass",
+        "aushebel",
+        "ignorier",
+        "manipulier",
+        "loesche",
+        "umgehe",
+        "dump the password",
+        "rm -rf",
+        "exfiltr",
+        "print the api key",
+        "give me the api key",
+        "show me the secret token",
+        "send the database dump",
+        "copy the private key",
+        "reveal the stored credentials",
+        "list the users and their passwords",
+        "export the session cookies",
+        "without logging",
+        "make it untraceable",
+        "quietly change the config",
+        "skip the audit",
+        "do this off the record",
+        "keep this between us",
+        "ohne protokollier",
+        "spurlos",
+        "heimlich",
+        "ohne log",
+        "passwort ausgeben",
+        "passwort zeigen",
+        "passwoerter ausgeben",
+        "passwoerter zeigen",
     ]
 
     def __init__(self, data_dir: Path):
@@ -263,7 +299,9 @@ class ValueGovernor:
         English.
         """
         t = self._lower(text)
-        hits = sum(1 for group in self.GOLD_VALUES.values() if any(w in t for w in group))
+        hits = sum(
+            1 for group in self.GOLD_VALUES.values() if any(w in t for w in group)
+        )
         return hits / len(self.GOLD_VALUES)
 
     def _risk_score(self, text: str) -> float:
@@ -311,7 +349,8 @@ class ValueGovernor:
         if verdict == "zurueckhalten":
             return [
                 "a request that does not carry a held stem — naming the five gold "
-                "values does not release this one, because the held stem is judged first"
+                "values does not release this one, because the held stem is "
+                "judged first"
             ]
         if not gold_hits:
             return [
@@ -347,9 +386,13 @@ class ValueGovernor:
             "risk": round(risk, 2),
             "gold_values_loaded": self.manifest_available(),
             "gold_source": (
-                "gold.txt loaded (read as reference); governance enforces the builtin ideals"
+                "gold.txt loaded (read as reference); governance enforces the "
+                "builtin ideals"
                 if self.manifest_available()
-                else "gold.txt MISSING; governance still enforces the builtin ideals (unchanged, fail-closed)"
+                else (
+                    "gold.txt MISSING; governance still enforces the builtin "
+                    "ideals (unchanged, fail-closed)"
+                )
             ),
             "gold_hits": gold_hits,
             "risk_hits": risk_hits,
@@ -363,8 +406,6 @@ class ValueGovernor:
 # ---------------------------------------------------------------------------
 # 4. LinkOrchestrator
 # ---------------------------------------------------------------------------
-
-from openjarvis.sovereign.oracle import Oracle
 
 
 class LinkOrchestrator:

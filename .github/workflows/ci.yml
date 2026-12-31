@@ -79,6 +79,10 @@ jobs:
         # -n auto fans the suite out across all runner cores via pytest-xdist.
         env:
           COVERAGE_CORE: sysmon
+          BIANCA_LEDGER_DIR: ${{ runner.temp }}/bianca/ledger
+          BIANCA_HUB_DIR: ${{ runner.temp }}/bianca/hub
+          BIANCA_NOTES_DIR: ${{ runner.temp }}/bianca/notes
+          BIANCA_UNITS_DIR: ${{ runner.temp }}/bianca/units
         run: |
           uv run pytest tests/ -n auto -q --tb=short -m "not live and not cloud and not hub" \
             --cov=openjarvis \
@@ -138,6 +142,11 @@ jobs:
 
       - name: Run Windows-specific tests (hardware + CLI)
         shell: bash
+        env:
+          BIANCA_LEDGER_DIR: ${{ runner.temp }}/bianca/ledger
+          BIANCA_HUB_DIR: ${{ runner.temp }}/bianca/hub
+          BIANCA_NOTES_DIR: ${{ runner.temp }}/bianca/notes
+          BIANCA_UNITS_DIR: ${{ runner.temp }}/bianca/units
         run: |
           uv run pytest tests/hardware/test_hardware_profiles.py tests/cli/test_cli.py -v -m "not live and not cloud"
 

@@ -786,7 +786,7 @@ energy and FLOPs telemetry stays on and never leaves the node.
 `BIANCA_DEFAULT_MODEL`, `BIANCA_IDLE_*`, and `BIANCA_UI_OPEN`.
 
 **The version has one writer.** `pyproject.toml` declares
-`1.0.4+bianca.93c1f87` — the upstream release, a `+bianca` fork marker, and the
+`1.0.7+bianca.93c1f87` — the upstream release, a `+bianca` fork marker, and the
 commit the fork was taken at. The package, the CLI and the door's title all
 *read* it rather than repeating it, and `TestVersionHasOneWriter` fails if a
 literal comes back. `pyproject.toml` is not the whole story, though: the number

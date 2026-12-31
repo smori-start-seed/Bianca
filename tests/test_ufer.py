@@ -53,16 +53,19 @@ def test_himmel_reads_the_shared_ground(monkeypatch, tmp_path):
     boden = tmp_path / "stick"
     boden.mkdir()
     gut = {
-        "id": "abc123", "stimmen": 2, "welten": ["aaaa1111", "bbbb2222"],
+        "id": "abc123",
+        "stimmen": 2,
+        "welten": ["aaaa1111", "bbbb2222"],
         "genesis": {"hue": 210.5, "fraktal": 4},
         "geschichte": {"stufe": 3, "braeuche": 7},
     }
     # one unreadable line drifts away, exactly like on Abraxos' ground
     (boden / "huellen_archiv.jsonl").write_text(
-        json.dumps(gut) + "\n{kaputt\n", encoding="utf-8")
+        json.dumps(gut) + "\n{kaputt\n", encoding="utf-8"
+    )
     bild = ufer.himmel(boden=str(boden))
     assert bild["urspruenge"] == 1
-    assert bild["bestaetigt"] == 1          # stimmen >= konsens 2
+    assert bild["bestaetigt"] == 1  # stimmen >= konsens 2
     assert bild["eintraege"][0]["id"] == "abc123"
     assert bild["eintraege"][0]["hue"] == 210.5
     assert bild["eintraege"][0]["braeuche"] == 7
@@ -72,8 +75,10 @@ def test_himmel_unbestaetigt_counts_true(monkeypatch, tmp_path):
     boden = tmp_path / "stick"
     boden.mkdir()
     (boden / "huellen_archiv.jsonl").write_text(
-        json.dumps({"id": "x", "stimmen": 1, "genesis": {"hue": 1.0},
-                    "geschichte": {}}) + "\n", encoding="utf-8")
+        json.dumps({"id": "x", "stimmen": 1, "genesis": {"hue": 1.0}, "geschichte": {}})
+        + "\n",
+        encoding="utf-8",
+    )
     bild = ufer.himmel(boden=str(boden))
     assert bild["urspruenge"] == 1
     assert bild["bestaetigt"] == 0
@@ -112,8 +117,11 @@ def test_atme_raises_runtime_error_without_a_world():
 #  API doors — one app per module, like test_sovereign's pattern
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture()
 def client(tmp_path):
     from fastapi.testclient import TestClient
+
     from openjarvis.sovereign.api import create_app
+
     return TestClient(create_app(ledger_dir=str(tmp_path / "ledger")))

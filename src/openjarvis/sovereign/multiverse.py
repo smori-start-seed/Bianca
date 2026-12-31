@@ -37,13 +37,15 @@ def _messe_urasil(alf_root: Path) -> Dict[str, Any]:
     out: Dict[str, Any] = {"welt": "Urasil_light", "pfad": str(modul_root)}
     identity_path = modul_root / "data" / "identity.json"
     out["identity"] = identity_path.exists()
-    out["zyklus_lauffaehig"] = (modul_root / "runtime" / "main.py").exists() \
-        and (modul_root / "core" / "zyklus.py").exists()
+    out["zyklus_lauffaehig"] = (modul_root / "runtime" / "main.py").exists() and (
+        modul_root / "core" / "zyklus.py"
+    ).exists()
     state = default_link().prepare().get("cycle_state", {})
     out["zyklus"] = state
     # proof: the counters must be numbers, not a shape
     out["gemessen"] = all(
-        isinstance(state.get(k), int) for k in ("sonne", "mond", "tag"))
+        isinstance(state.get(k), int) for k in ("sonne", "mond", "tag")
+    )
     return out
 
 
@@ -73,6 +75,7 @@ def _messe_colorverse(_alf_root: Path) -> Dict[str, Any]:
     else:
         # die Tuer ist noch nicht gebaut - die Datei wird direkt gemessen
         import json as _json
+
         datei = ort / "huellen_archiv.jsonl"
         eintraege = []
         if datei.exists():
@@ -87,8 +90,7 @@ def _messe_colorverse(_alf_root: Path) -> Dict[str, Any]:
                 pass
         out["himmel"] = {
             "urspruenge": len(eintraege),
-            "bestaetigt": sum(1 for e in eintraege
-                              if e.get("stimmen", 0) >= 2),
+            "bestaetigt": sum(1 for e in eintraege if e.get("stimmen", 0) >= 2),
             "konsens": 2,
         }
     out["gemessen"] = (ort / "engine.py").exists()
@@ -100,6 +102,7 @@ def _messe_jarvis(_alf_root: Path) -> Dict[str, Any]:
     out: Dict[str, Any] = {"welt": "Jarvis", "stimme": {}}
     try:
         from openjarvis.sovereign import daily
+
         # gemessen wird, was wirklich sprechen wuerde: der gemeinsame
         # Stimmen-Waehler (BIANCA_VOICE_ENGINE -> default -> discovery),
         # nicht mehr der ollama-Pin
@@ -111,12 +114,12 @@ def _messe_jarvis(_alf_root: Path) -> Dict[str, Any]:
         if resolved is not None:
             out["stimme"]["engine"] = resolved[0]
         else:
-            out["stimme"]["warum"] = ("no healthy engine - "
-                                      "ollama/colibri/... laufen nicht")
+            out["stimme"]["warum"] = (
+                "no healthy engine - ollama/colibri/... laufen nicht"
+            )
         out["gemessen"] = True
     except Exception as weh:
-        out["stimme"] = {"verfuegbar": None,
-                         "warum": f"{type(weh).__name__}: {weh}"}
+        out["stimme"] = {"verfuegbar": None, "warum": f"{type(weh).__name__}: {weh}"}
         out["gemessen"] = False  # unmeasurable *is* the measurement
     return out
 
@@ -129,16 +132,16 @@ def karte() -> Dict[str, Any]:
         try:
             welten.append(messe(alf_root))
         except Exception as weh:
-            welten.append({
-                "welt": messe.__name__.replace("_messe_", "").title(),
-                "gemessen": False,
-                "warum": f"{type(weh).__name__}: {weh}",
-            })
+            welten.append(
+                {
+                    "welt": messe.__name__.replace("_messe_", "").title(),
+                    "gemessen": False,
+                    "warum": f"{type(weh).__name__}: {weh}",
+                }
+            )
     return {
         "welten": welten,
         "lebendig": sum(1 for w in welten if w.get("gemessen")),
         "gesamt": len(welten),
-        "was_fehlt": [
-            w["welt"] for w in welten if not w.get("gemessen")
-        ],
+        "was_fehlt": [w["welt"] for w in welten if not w.get("gemessen")],
     }

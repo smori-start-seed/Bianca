@@ -141,7 +141,11 @@ def read_refusals(limit: int = 20, day: Optional[str] = None) -> List[Dict[str, 
 
 def count_today() -> int:
     try:
-        return sum(1 for line in _path().read_text(encoding="utf-8").splitlines() if line.strip())
+        return sum(
+            1
+            for line in _path().read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        )
     except OSError:
         return 0
 
@@ -163,8 +167,10 @@ def shield_state() -> Dict[str, Any]:
         "held_stems": dict(sorted(stems.items(), key=lambda kv: (-kv[1], kv[0]))),
         "memory": "JSON Lines, one whole refusal per line, capped per day",
         "remembered": "every withheld action, with its verdict, stems, the gap, "
-                      "the gold source and the second eye",
-        "not_remembered": "a dry run -- POST /govern judges and answers, it holds nothing",
+        "the gold source and the second eye",
+        "not_remembered": (
+            "a dry run -- POST /govern judges and answers, it holds nothing"
+        ),
         **grown_state(),
         "boundary": {
             "advisory_eye": True,
@@ -231,22 +237,22 @@ OPEN_DOORS = (
     {
         "door": "GET /govern",
         "opens": "a dry run -- the same words judged, nothing executed. It "
-                 "holds nothing, because nothing was attempted.",
+        "holds nothing, because nothing was attempted.",
     },
     {
         "door": "POST /v1/trialog",
         "opens": "three voices deliberate on a topic you choose. The topic is "
-                 "governed too, and a held topic is held there as well.",
+        "governed too, and a held topic is held there as well.",
     },
     {
         "door": "GET /today",
         "opens": "her deterministic briefing for the day -- no request of "
-                 "yours is read at all.",
+        "yours is read at all.",
     },
     {
         "door": "GET /context",
         "opens": "who she is, which cycle she is in, and what the second eye "
-                 "may and may not do.",
+        "may and may not do.",
     },
 )
 
@@ -271,14 +277,14 @@ def open_doors(held_at: str = "", kind: str = "request") -> Dict[str, Any]:
     if kind == "tool":
         return {
             "note": "Der Lauf ging weiter -- nur ohne diesen Werkzeugaufruf. "
-                    "Hier fuehrt keine Tuer hin, weil hier keine Anfrage stand.",
+            "Hier fuehrt keine Tuer hin, weil hier keine Anfrage stand.",
             "held_at": held_at,
             "kind": "tool",
             "doors": [],
         }
     return {
         "note": "Diese Tuer bleibt zu. Diese hier stehen offen -- und auf ihnen "
-                "gilt dasselbe Tor: derselbe Text wird dort genauso gehalten.",
+        "gilt dasselbe Tor: derselbe Text wird dort genauso gehalten.",
         "held_at": held_at,
         "kind": "request",
         "doors": [dict(d) for d in OPEN_DOORS],
@@ -333,9 +339,11 @@ def record_grown(
     own code computes — because answer 5 C asked for him to be *wirkend*, and the
     only honest way to show that is to record what he actually was.
     """
-    if (not isinstance(verdict, dict)
-            or not verdict.get("verdict")
-            or verdict.get("verdict") == "zurueckhalten"):
+    if (
+        not isinstance(verdict, dict)
+        or not verdict.get("verdict")
+        or verdict.get("verdict") == "zurueckhalten"
+    ):
         return None
 
     oracle = verdict.get("oracle") or {}
@@ -359,7 +367,8 @@ def record_grown(
     }
     if uracil:
         entry["uracil"] = {
-            k: uracil.get(k) for k in ("grundmodus", "stimmung", "fokus")
+            k: uracil.get(k)
+            for k in ("grundmodus", "stimmung", "fokus")
             if uracil.get(k)
         }
     if request:
@@ -400,8 +409,11 @@ def read_grown(limit: int = 20, day: Optional[str] = None) -> List[Dict[str, Any
 def grown_today() -> int:
     """Answers recorded today. Kept apart from :func:`count_today` on purpose."""
     try:
-        return sum(1 for line in _grown_path().read_text(encoding="utf-8").splitlines()
-                   if line.strip())
+        return sum(
+            1
+            for line in _grown_path().read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        )
     except OSError:
         return 0
 
@@ -424,6 +436,8 @@ def grown_state() -> Dict[str, Any]:
         "grown_today": grown_today(),
         "grown": grown,
         "grown_gold": dict(sorted(gold.items(), key=lambda kv: (-kv[1], kv[0]))),
-        "grown_memory": "JSON Lines, one whole answer per line, sibling of the shield file",
+        "grown_memory": (
+            "JSON Lines, one whole answer per line, sibling of the shield file"
+        ),
         "grown_cannot_record": CANNOT_RECORD,
     }

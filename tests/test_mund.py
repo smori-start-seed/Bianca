@@ -20,11 +20,13 @@ def _mund_klasse(kennung: str, gesund: bool = True):
         def health(self):
             return gesund
 
-        def synthesize(self, text, *, voice_id="", speed=1.0,
-                       output_format="mp3"):
-            return TTSResult(audio=f"KLANG:{kennung}:".encode("utf-8")
-                             + text.encode("utf-8"),
-                             format="wav", voice_id=voice_id, sample_rate=22050)
+        def synthesize(self, text, *, voice_id="", speed=1.0, output_format="mp3"):
+            return TTSResult(
+                audio=f"KLANG:{kennung}:".encode("utf-8") + text.encode("utf-8"),
+                format="wav",
+                voice_id=voice_id,
+                sample_rate=22050,
+            )
 
         def available_voices(self):
             return ["de"]
@@ -35,6 +37,7 @@ def _mund_klasse(kennung: str, gesund: bool = True):
 def _sag_an(key: str, gesund: bool = True):
     """Register a fake mouth under a unique key; the registry is shared."""
     from openjarvis.core.registry import TTSRegistry
+
     mund._INSTANZEN.pop(key, None)
     TTSRegistry.register_value(key, _mund_klasse(key, gesund=gesund))
     return key
@@ -102,6 +105,7 @@ def test_leerer_text_ist_ehrliches_none():
 
 def test_espeak_backend_degradiert_ehrlich(monkeypatch):
     from openjarvis.speech.espeak_tts import EspeakTTSBackend
+
     backend = EspeakTTSBackend()
     monkeypatch.setattr("openjarvis.speech.espeak_tts.shutil.which", lambda _: None)
     assert backend.health() is False
@@ -115,6 +119,7 @@ def test_tuer_spricht_wav(monkeypatch):
     from fastapi.testclient import TestClient
 
     from openjarvis.sovereign.api import create_app
+
     client = TestClient(create_app(ledger_dir="/tmp/mund_tuer_ledger"))
     fake = TTSResult(audio=b"WAV:probe", format="wav", voice_id="de")
     monkeypatch.setattr(mund, "mund", lambda text, **kw: fake)
@@ -128,6 +133,7 @@ def test_tuer_503_traegt_die_wahlkette(monkeypatch):
     from fastapi.testclient import TestClient
 
     from openjarvis.sovereign.api import create_app
+
     client = TestClient(create_app(ledger_dir="/tmp/mund_tuer_ledger"))
     monkeypatch.setattr(mund, "mund", lambda text, **kw: None)
     r = client.post("/v1/tts", json={"text": "probe"})

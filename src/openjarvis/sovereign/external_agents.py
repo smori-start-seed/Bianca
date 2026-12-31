@@ -4,7 +4,8 @@ This module provides a governed gateway for external AI agents to use Bianca's
 ValueGovernor and Oracle for their own decision-making. It follows the 5 Levels
 of Finishing process and ensures every external request is:
 
-1. Inspected for alignment with the 5 Gold values (Klarheit, Integritaet, Resonanz, Tiefe, Harmonie)
+1. Inspected for alignment with the 5 Gold values (Klarheit, Integritaet,
+   Resonanz, Tiefe, Harmonie)
 2. Checked against RISK_TERMS
 3. Audited with full evidence
 4. Deterministic (no LLM required for governance checks)
@@ -24,10 +25,9 @@ import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from openjarvis.sovereign import daily, shield
 from openjarvis.sovereign.link import default_link
-from openjarvis.sovereign import shield, daily
 from openjarvis.sovereign.logger import InteractionLogger
-
 
 #: The external agent registry  known agent types and their capabilities.
 #: This is additive: new agents can be added without modifying core logic.
@@ -61,10 +61,10 @@ EXTERNAL_AGENTS = {
 
 def get_agent_info(agent_type: str) -> Dict[str, Any]:
     """Return information about a registered external agent.
-    
+
     Args:
         agent_type: The agent identifier (case-insensitive)
-        
+
     Returns:
         Dictionary with agent metadata, or generic agent if unknown.
     """
@@ -80,17 +80,17 @@ def register_external_agent(
     governance_required: bool = True,
 ) -> Dict[str, Any]:
     """Register a new external agent type at runtime.
-    
+
     This allows the system to recognize and track new agent types without
     code changes. The registration is ephemeral (not persisted).
-    
+
     Args:
         agent_id: Unique identifier for the agent type
         name: Human-readable name
         description: What the agent is/does
         capabilities: List of capabilities the agent has
         governance_required: Whether governance checks are mandatory
-        
+
     Returns:
         The registered agent configuration.
     """
@@ -112,16 +112,16 @@ def govern_external_request(
     source: str = "external_api",
 ) -> Dict[str, Any]:
     """Govern an external agent's request through Bianca's ValueGovernor.
-    
+
     This is the core function for external agent integration. It:
     1. Validates the request against RISK_TERMS
     2. Checks alignment with 5 Gold values
     3. Consults the Oracle (advisory)
     4. Returns a deterministic verdict with full evidence
     5. Logs the interaction for audit
-    
+
     NO LLM is required  this is pure governance logic.
-    
+
     Args:
         request: The text/request the external agent wants to make
         agent_type: Type of agent (claude, llama, mistral, generic)
@@ -129,7 +129,7 @@ def govern_external_request(
         context: Optional context about the request
         ledger_dir: Directory for audit logs (defaults to Bianca's ledger_dir)
         source: Where this request originated from
-        
+
     Returns:
         Dictionary with:
         - verdict: "frei" or "zurueckhalten"
@@ -146,14 +146,14 @@ def govern_external_request(
     ledger_dir = ledger_dir or daily.ledger_dir()
     link = default_link()
     ledger = InteractionLogger(str(ledger_dir))
-    
+
     # Normalize agent type
     agent_type_normalized = agent_type.lower()
     agent_info = get_agent_info(agent_type_normalized)
-    
+
     # Govern the request (this is the same logic Bianca uses internally)
     verdict = link.govern(request)
-    
+
     # Build the evidence package
     evidence = {
         "request": request,
@@ -163,7 +163,7 @@ def govern_external_request(
         "source": source,
         "gold_source": verdict.get("gold_source", "internal"),
     }
-    
+
     # Log the external request for audit
     ledger.log_event(
         "EXTERNAL_AGENT_GOVERN",
@@ -173,7 +173,7 @@ def govern_external_request(
         f"hits={len(verdict.get('risk_hits', []))}",
         actor=f"Bianca/external/{agent_type_normalized}",
     )
-    
+
     # Record in shield if denied
     if verdict.get("verdict") == "zurueckhalten":
         direction = shield.open_doors(f"external/{agent_type_normalized}")
@@ -185,7 +185,7 @@ def govern_external_request(
             agent_id=agent_id,
             source=source,
         )
-    
+
     # Build the response
     response = {
         "verdict": verdict["verdict"],
@@ -204,10 +204,11 @@ def govern_external_request(
             "source": "Bianca Sovereign",
         },
     }
-    
+
     # Add cycle state for context
     try:
         from openjarvis.sovereign.link import default_link as get_link
+
         ctx = get_link().prepare()
         response["cycle_state"] = {
             "grundmodus": ctx.get("cycle_state", {}).get("grundmodus", "unknown"),
@@ -216,7 +217,7 @@ def govern_external_request(
         }
     except Exception:
         pass  # Cycle state is optional context
-    
+
     return response
 
 
@@ -229,11 +230,11 @@ def check_external_tool_use(
     source: str = "external_api",
 ) -> Dict[str, Any]:
     """Govern an external agent's tool use request.
-    
+
     This checks whether an external agent should be allowed to use a specific
     tool with specific arguments. It constructs a policy sentence from the
     tool name and arguments, then governs it.
-    
+
     Args:
         tool_name: Name of the tool the agent wants to use
         tool_args: Arguments the agent wants to pass to the tool
@@ -241,7 +242,7 @@ def check_external_tool_use(
         agent_id: Optional agent instance identifier
         ledger_dir: Directory for audit logs
         source: Origin of the request
-        
+
     Returns:
         Dictionary with verdict and evidence (same structure as govern_external_request)
     """
@@ -255,7 +256,7 @@ def check_external_tool_use(
         else:
             parts.append(str(type(value).__name__))
     policy_text = " ".join(parts)
-    
+
     return govern_external_request(
         request=policy_text,
         agent_type=agent_type,
@@ -274,17 +275,17 @@ def batch_govern_external(
     source: str = "external_api",
 ) -> list[Dict[str, Any]]:
     """Govern multiple external requests in a batch.
-    
+
     This is more efficient for agents that want to pre-check multiple actions.
     Each request is governed independently.
-    
+
     Args:
         requests: List of request strings to govern
         agent_type: Type of agent making the requests
         agent_id: Optional agent instance identifier
         ledger_dir: Directory for audit logs
         source: Origin of the requests
-        
+
     Returns:
         List of governance responses (one per request)
     """
@@ -294,7 +295,7 @@ def batch_govern_external(
             request=request,
             agent_type=agent_type,
             agent_id=f"{agent_id or 'unknown'}[{i}]" if agent_id else None,
-            context=f"batch request {i+1}/{len(requests)}",
+            context=f"batch request {i + 1}/{len(requests)}",
             ledger_dir=ledger_dir,
             source=source,
         )
@@ -307,19 +308,20 @@ def get_external_agent_status(
     ledger_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Get the current status and statistics for external agent governance.
-    
+
     Returns aggregated statistics about external agent interactions.
     Note: This function returns static info about the governance framework
     without requiring a ledger directory, to avoid path issues in tests.
-    
+
     Args:
         agent_type: Filter by agent type (or all if None) - currently not used
         ledger_dir: Directory for audit logs - currently not used
-        
+
     Returns:
         Dictionary with statistics and status.
     """
     import datetime
+
     return {
         "status": "operational",
         "statistics": {

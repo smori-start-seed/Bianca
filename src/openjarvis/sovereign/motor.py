@@ -171,8 +171,9 @@ def engine_alive(engine: Any) -> bool:
         return False
 
 
-def describe(resolved: tuple[str, Any] | None = None,
-             why: str | None = None) -> dict[str, Any]:
+def describe(
+    resolved: tuple[str, Any] | None = None, why: str | None = None
+) -> dict[str, Any]:
     """Is the engine there, and at which host? One answer, for both doors.
 
     The shape is fixed and the words are the engine's own — a down engine says
@@ -186,14 +187,18 @@ def describe(resolved: tuple[str, Any] | None = None,
         return {"key": ENGINE_KEY, "reachable": False, "host": None, "why": why}
     if not resolved:
         return {
-            "key": ENGINE_KEY, "reachable": False, "host": None,
+            "key": ENGINE_KEY,
+            "reachable": False,
+            "host": None,
             "why": "the engine is registered but did not answer — an empty list means "
-                   "nobody answered, not that no models exist",
+            "nobody answered, not that no models exist",
         }
     key, engine = resolved
     alive = engine_alive(engine)
     return {
-        "key": key, "reachable": alive, "host": engine_host(engine),
+        "key": key,
+        "reachable": alive,
+        "host": engine_host(engine),
         "why": None if alive else "the engine did not answer its own health check",
     }
 
@@ -279,33 +284,51 @@ def start(wait_s: float = WAIT_S) -> dict[str, Any]:
     saw = describe(resolved, why)
 
     base: dict[str, Any] = {
-        "already": False, "host": saw["host"], "log": str(log_path()),
+        "already": False,
+        "host": saw["host"],
+        "log": str(log_path()),
         "why": saw["why"],
         # Both ends of the wire, side by side. 🚨 Measured: a cold start on 11503
         # produced `ready: false` after 12 s while the child listened on 11503 —
         # the node asks the host from *its configuration*, which can differ from
         # the environment the child inherited. Two fields, two sources, no second
         # writer of an address; see :func:`child_host`.
-        "node_asks": saw["host"] or "die Host-Angabe der Konfiguration (unbekannt, "
-                                   "die Engine löste nicht auf)",
-        "child_listens": child_host() or "der eigene Standard des Kindes — OLLAMA_HOST "
-                                         "ist in dieser Umgebung nicht gesetzt",
+        "node_asks": saw["host"]
+        or "die Host-Angabe der Konfiguration (unbekannt, die Engine löste nicht auf)",
+        "child_listens": child_host()
+        or "der eigene Standard des Kindes — OLLAMA_HOST "
+        "ist in dieser Umgebung nicht gesetzt",
     }
 
     # Already answering: spawn nothing. This branch is the whole idempotence —
     # a second click must not leave a second server behind, and the pid the door
     # reports then is **not** the pid it made.
     if saw["reachable"]:
-        return dict(base, started=False, already=True, reachable=True, ready=True,
-                    spawned_pid=None, waited_s=0.0,
-                    reason="the engine already answers — nothing was started")
+        return dict(
+            base,
+            started=False,
+            already=True,
+            reachable=True,
+            ready=True,
+            spawned_pid=None,
+            waited_s=0.0,
+            reason="the engine already answers — nothing was started",
+        )
 
     binary = find_binary()
     if not binary:
-        return dict(base, started=False, already=False, reachable=False, ready=False,
-                    spawned_pid=None, waited_s=0.0, child_words="",
-                    launched=None, reason=f"no {BINARY} on PATH — the door will not "
-                                          f"invent a binary")
+        return dict(
+            base,
+            started=False,
+            already=False,
+            reachable=False,
+            ready=False,
+            spawned_pid=None,
+            waited_s=0.0,
+            child_words="",
+            launched=None,
+            reason=f"no {BINARY} on PATH — the door will not invent a binary",
+        )
 
     motor_dir().mkdir(parents=True, exist_ok=True)
     argv = [binary, *LAUNCH[1:]]
@@ -315,8 +338,10 @@ def start(wait_s: float = WAIT_S) -> dict[str, Any]:
         log.flush()
         proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell, no request input
             argv,
-            stdout=log, stderr=subprocess.STDOUT,
-            start_new_session=True, cwd=str(motor_dir()),
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+            cwd=str(motor_dir()),
         )
     pid_path().write_text(str(proc.pid), encoding="utf-8")
 
@@ -340,11 +365,24 @@ def start(wait_s: float = WAIT_S) -> dict[str, Any]:
         time.sleep(POLL_S)
 
     waited = round(time.monotonic() - began, 2)
-    answer = dict(base, launched=list(argv), spawned_pid=proc.pid, waited_s=waited,
-                  child_words=_log_tail())
+    answer = dict(
+        base,
+        launched=list(argv),
+        spawned_pid=proc.pid,
+        waited_s=waited,
+        child_words=_log_tail(),
+    )
     if exited is not None:
-        return dict(answer, started=False, reachable=False, ready=False,
-                    reason=f"the child exited with code {exited} — its own words are in child_words")
+        return dict(
+            answer,
+            started=False,
+            reachable=False,
+            ready=False,
+            reason=(
+                f"the child exited with code {exited} — its own words are in "
+                "child_words"
+            ),
+        )
     if not ready:
         # 🚨 Hoisted out of the sentence on purpose: the first version interpolated
         # `child_host() or 'seinem eigenen Standard'` straight into the f-string, and
@@ -361,12 +399,22 @@ def start(wait_s: float = WAIT_S) -> dict[str, Any]:
         # `child_host`. A wait that ran out does not know its own reason, and a
         # sentence that guesses is the `dev262` shape.
         hort = child_host() or "seinem eigenen Standard"
-        return dict(answer, started=True, reachable=False, ready=False,
-                    reason=f"der Motor hört nach {waited:.1f} s noch nicht — er läuft, "
-                           f"antwortet aber nicht. Das ist keine Fertigmeldung, sondern eine "
-                           f"Wartezeit. Der Knoten fragt {answer['node_asks']}, das Kind "
-                           f"hört auf {hort}. Sind beide gleich und es antwortet trotzdem "
-                           f"nicht, dann bindet es woanders oder gar nicht — seine eigenen "
-                           f"Worte stehen in child_words.")
-    return dict(answer, started=True, reachable=True, ready=True,
-                reason=f"der Motor antwortet nach {waited:.1f} s")
+        return dict(
+            answer,
+            started=True,
+            reachable=False,
+            ready=False,
+            reason=f"der Motor hört nach {waited:.1f} s noch nicht — er läuft, "
+            f"antwortet aber nicht. Das ist keine Fertigmeldung, sondern eine "
+            f"Wartezeit. Der Knoten fragt {answer['node_asks']}, das Kind "
+            f"hört auf {hort}. Sind beide gleich und es antwortet trotzdem "
+            f"nicht, dann bindet es woanders oder gar nicht — seine eigenen "
+            f"Worte stehen in child_words.",
+        )
+    return dict(
+        answer,
+        started=True,
+        reachable=True,
+        ready=True,
+        reason=f"der Motor antwortet nach {waited:.1f} s",
+    )

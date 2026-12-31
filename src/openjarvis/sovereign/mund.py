@@ -56,9 +56,13 @@ def _instanz(key: str):
     return inst
 
 
-def mund(text: str, *, character: Optional[str] = None,
-         voice: Optional[str] = None,
-         speed: float = 1.0) -> Optional[TTSResult]:
+def mund(
+    text: str,
+    *,
+    character: Optional[str] = None,
+    voice: Optional[str] = None,
+    speed: float = 1.0,
+) -> Optional[TTSResult]:
     """Speak ``text`` through the chosen mouth; None when nobody can speak.
 
     Order: ``BIANCA_TTS_ENGINE`` (the owner's hand wins, like
@@ -85,8 +89,8 @@ def mund(text: str, *, character: Optional[str] = None,
             continue
         try:
             return inst.synthesize(
-                text, voice_id=voice or bevorzugt[1],
-                speed=speed, output_format="wav")
+                text, voice_id=voice or bevorzugt[1], speed=speed, output_format="wav"
+            )
         except Exception:
             continue
     return None
@@ -107,7 +111,6 @@ def mund_status() -> dict:
     return {
         "waehler": "BIANCA_TTS_ENGINE -> charakter -> discovery",
         "erzwungen": erzwungen,
-        "charaktere": {name: list(stimme)
-                       for name, stimme in MUND_STIMMEN.items()},
+        "charaktere": {name: list(stimme) for name, stimme in MUND_STIMMEN.items()},
         "verfuegbar": verfuegbar,
     }

@@ -255,9 +255,11 @@ def form(cycle_state: dict | None, lang: str | None = None) -> str:
     a mode his code did not report.
     """
     state = cycle_state if isinstance(cycle_state, dict) else {}
-    tables = (EN_FORM_BY_GRUNDMODUS, EN_FORM_BY_STIMMUNG, EN_FORM_BY_FOKUS) \
-        if resolve(lang) == "en" \
+    tables = (
+        (EN_FORM_BY_GRUNDMODUS, EN_FORM_BY_STIMMUNG, EN_FORM_BY_FOKUS)
+        if resolve(lang) == "en"
         else (FORM_BY_GRUNDMODUS, FORM_BY_STIMMUNG, FORM_BY_FOKUS)
+    )
     clauses = []
     for (key, _de, _en), table in zip(FORM_AXES, tables):
         clause = table.get(str(state.get(key)))

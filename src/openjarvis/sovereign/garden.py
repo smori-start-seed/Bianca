@@ -124,7 +124,8 @@ against a threshold of 0.40. What is *not* the reason is drift — re-measured o
 2026-10-04, drift crosses 0.4 in every phase. The gate that closes is
 ``harmonie``: a seed needs ``harmonie < 0.5`` (``engine.py:75``), the world
 reaches it only in steps 1-6 (harmonie 0.2767) and never again in the following
-314 steps (minimum 0.8289). Cluster formation gathers 1..11 seeds at once (molecules, ``engine.py:164-175``);
+314 steps (minimum 0.8289). Cluster formation gathers 1..11 seeds at once
+(molecules, ``engine.py:164-175``);
 the best ever measured **on this kernel** was 2 —
 see the SET 35 note above: after G + H the world builds 17-18 new Clusters at
 step 1, so that figure describes the kernel *before* set 35.
@@ -132,7 +133,8 @@ step 1, so that figure describes the kernel *before* set 35.
 ``flat_at`` does **not** repeat: the child never seeds ``random``, so every world
 is a different one and the step at which it loses its last hue varies — measured
 55 to 235 over 28 worlds **of the kernel before set 35**. On the current
-kernel it does not lose its last hue at all, within 1000 steps. An earlier draft of this docstring quoted
+kernel it does not lose its last hue at all, within 1000 steps. An earlier
+draft of this docstring quoted
 ``flat_at=2`` as though it were a property of the kernel. It is a property of one
 run — the same shape as the ``dev262`` number, and the same fix applies: publish
 the range, or publish nothing.
@@ -271,7 +273,10 @@ def pid_path() -> Path:
 UPSTREAM: tuple[dict[str, str], ...] = (
     {
         "id": "stabiliser-vs-evolution",
-        "where": "Zelle.py:38, Zelle.py:130, Zelle.py:150 vs engine.py:72-76, engine.py:156-160",
+        "where": (
+            "Zelle.py:38, Zelle.py:130, Zelle.py:150 vs engine.py:72-76, "
+            "engine.py:156-160"
+        ),
         "what": (
             "Zelle.update() calls stabilisierung() unconditionally; it pulls every "
             "cell toward its neighbours' mean hue by a hardcoded alpha = 0.05, so "
@@ -741,8 +746,12 @@ try:
             })
             time.sleep(tick)
 except BaseException as exc:  # noqa: BLE001 - the child must report, not vanish
-    write({"step": 0, "converged_at": None, "error": "%s: %s" % (type(exc).__name__, exc),
-           "files": {}})
+    write({
+        "step": 0,
+        "converged_at": None,
+        "error": "%s: %s" % (type(exc).__name__, exc),
+        "files": {},
+    })
     sys.exit(1)
 """
 
@@ -793,12 +802,18 @@ def start(wait_s: float = 8.0) -> dict[str, Any]:
     deadline = time.time() + max(0.0, wait_s)
     while time.time() < deadline:
         if frame_file.is_file():
-            return {"started": True, "pid": proc.pid, "kernel": state, "frame": frame(max_age_s=1e9)}
+            return {
+                "started": True,
+                "pid": proc.pid,
+                "kernel": state,
+                "frame": frame(max_age_s=1e9),
+            }
         if proc.poll() is not None:
             got = frame()
             return {
                 "started": False,
-                "reason": got.get("error") or f"the child exited with {proc.returncode}",
+                "reason": got.get("error")
+                or f"the child exited with {proc.returncode}",
                 "kernel": state,
             }
         time.sleep(0.1)

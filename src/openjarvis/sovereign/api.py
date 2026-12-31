@@ -37,25 +37,33 @@ chooses to open. Every path is governed or read-only:
 
 from __future__ import annotations
 
-import os
 import secrets
 from pathlib import Path
+from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import AfterValidator, BaseModel, Field
-
-from openjarvis import __version__
-from openjarvis.sovereign import daily, garden, hub, motor, mund, multiverse, session as session_mod, shield, snake, ufer
-from openjarvis.sovereign import trialog as trialog_mod
-from openjarvis.sovereign import external_agents
-from openjarvis.sovereign.bridge import compose_query
-from typing import Any, Dict
-
 from typing_extensions import Annotated
 
-from openjarvis.sovereign import voice
+from openjarvis import __version__
+from openjarvis.sovereign import (
+    daily,
+    external_agents,
+    garden,
+    hub,
+    motor,
+    multiverse,
+    mund,
+    shield,
+    snake,
+    ufer,
+    voice,
+)
+from openjarvis.sovereign import session as session_mod
+from openjarvis.sovereign import trialog as trialog_mod
+from openjarvis.sovereign.bridge import compose_query
 from openjarvis.sovereign.link import ValueGovernor, default_link
 
 # Read from the distribution, not a literal. Set 19 breath 2: the version was
@@ -111,13 +119,16 @@ def _hold(
     )
     direction = shield.open_doors(where)
     shield.record_refusal(where, verdict, request, direction=direction)
-    raise HTTPException(status_code=403, detail={
-        "governance": verdict,
-        "blocked": True,
-        "direction": direction,
-        "message": f"The {noun} was NOT approved (risk={verdict['risk']}, "
-                   f"alignment={verdict['alignment']}). Verdict: {verdict['verdict']}.",
-    })
+    raise HTTPException(
+        status_code=403,
+        detail={
+            "governance": verdict,
+            "blocked": True,
+            "direction": direction,
+            "message": f"The {noun} was NOT approved (risk={verdict['risk']}, "
+            f"alignment={verdict['alignment']}). Verdict: {verdict['verdict']}.",
+        },
+    )
 
 
 def _load_face() -> str:
@@ -125,8 +136,10 @@ def _load_face() -> str:
     try:
         return _UI_PATH.read_text(encoding="utf-8")
     except OSError:  # a missing face must never take the door down
-        return ("<!doctype html><html lang='de'><body><h1>Bianca</h1>"
-                "<p>face missing: web/ui.html could not be read.</p></body></html>")
+        return (
+            "<!doctype html><html lang='de'><body><h1>Bianca</h1>"
+            "<p>face missing: web/ui.html could not be read.</p></body></html>"
+        )
 
 
 #: The one description, on every door, so the four of them cannot drift.
@@ -319,25 +332,46 @@ class ExternalAgentInfoResponse(BaseModel):
 
 
 class ExternalAgentGovernRequest(BaseModel):
-    request: str = Field(..., min_length=1, max_length=4000, description="The text or action to govern")
-    agent_type: str = Field(default="generic", description="Type of agent (claude, llama, mistral, generic)")
-    agent_id: Optional[str] = Field(default=None, description="Optional unique identifier for this agent instance")
-    context: Optional[str] = Field(default=None, description="Optional context about the request")
-    source: str = Field(default="external_api", description="Where this request originated from")
+    request: str = Field(
+        ..., min_length=1, max_length=4000, description="The text or action to govern"
+    )
+    agent_type: str = Field(
+        default="generic", description="Type of agent (claude, llama, mistral, generic)"
+    )
+    agent_id: Optional[str] = Field(
+        default=None, description="Optional unique identifier for this agent instance"
+    )
+    context: Optional[str] = Field(
+        default=None, description="Optional context about the request"
+    )
+    source: str = Field(
+        default="external_api", description="Where this request originated from"
+    )
 
 
 class ExternalAgentToolCheckRequest(BaseModel):
     tool_name: str = Field(..., description="Name of the tool the agent wants to use")
-    tool_args: dict = Field(default_factory=dict, description="Arguments the agent wants to pass to the tool")
+    tool_args: dict = Field(
+        default_factory=dict,
+        description="Arguments the agent wants to pass to the tool",
+    )
     agent_type: str = Field(default="generic", description="Type of agent")
-    agent_id: Optional[str] = Field(default=None, description="Optional agent instance identifier")
+    agent_id: Optional[str] = Field(
+        default=None, description="Optional agent instance identifier"
+    )
     source: str = Field(default="external_api", description="Origin of the request")
 
 
 class ExternalAgentBatchGovernRequest(BaseModel):
-    requests: list[str] = Field(..., min_length=1, max_length=20, description="List of requests to govern")
-    agent_type: str = Field(default="generic", description="Type of agent making the requests")
-    agent_id: Optional[str] = Field(default=None, description="Optional agent instance identifier")
+    requests: list[str] = Field(
+        ..., min_length=1, max_length=20, description="List of requests to govern"
+    )
+    agent_type: str = Field(
+        default="generic", description="Type of agent making the requests"
+    )
+    agent_id: Optional[str] = Field(
+        default=None, description="Optional agent instance identifier"
+    )
     source: str = Field(default="external_api", description="Origin of the requests")
 
 
@@ -413,8 +447,8 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
     def hub_spore(req: SporeRequest) -> dict:
         # a foreign word entering the node is judged on arrival — fail-closed
         status, body = hub.accept_spore(
-            req.text, source=req.source, kind=req.kind,
-            ledger_dir=ledger_dir)
+            req.text, source=req.source, kind=req.kind, ledger_dir=ledger_dir
+        )
         if status == 403:
             raise HTTPException(status_code=403, detail=body)
         if status == 503:
@@ -437,8 +471,9 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # the door never confirms whether a forbidden path exists
         found, content = hub.public_read(name)
         if not found:
-            raise HTTPException(status_code=410, detail={
-                "error": "not served", "name": name})
+            raise HTTPException(
+                status_code=410, detail={"error": "not served", "name": name}
+            )
         return {"name": name, "content": content}
 
     @app.get("/health")
@@ -483,6 +518,7 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # disagree about the one ungated surface of the product. The card
         # already says the garden is still; this says which lines keep it there.
         from openjarvis.sovereign.idle import garden_diagnosis
+
         out = dict(garden.status())
         out["why"] = garden_diagnosis()
         return out
@@ -534,8 +570,7 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # has no world, the answer is 503 carrying the fix — the same shape
         # the hub door uses for a verdict it cannot grant.
         try:
-            return ufer.atme(schritte=req.schritte, boden=req.boden,
-                             klang=req.klang)
+            return ufer.atme(schritte=req.schritte, boden=req.boden, klang=req.klang)
         except RuntimeError as weh:
             raise HTTPException(status_code=503, detail=str(weh))
 
@@ -546,11 +581,14 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # that must not confirm what exists. POST /v1/ufer/atme first.
         ziel = garden.garden_dir() / ufer.KLANG_REL
         if not ziel.exists():
-            raise HTTPException(status_code=410, detail={
-                "error": "not served",
-                "why": "POST /v1/ufer/atme first, then the chord is here"})
-        return FileResponse(ziel, media_type="audio/wav",
-                            filename="klangharmonie.wav")
+            raise HTTPException(
+                status_code=410,
+                detail={
+                    "error": "not served",
+                    "why": "POST /v1/ufer/atme first, then the chord is here",
+                },
+            )
+        return FileResponse(ziel, media_type="audio/wav", filename="klangharmonie.wav")
 
     @app.post("/v1/tts")
     def tts_door(req: TTSRequest) -> Response:
@@ -559,16 +597,24 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # discovery) and returns None when nobody can speak. That None is
         # 503 carrying the chooser chain, the same honest shape the ask
         # door uses for "no healthy inference engine".
-        resultat = mund.mund(req.text, character=req.character,
-                             voice=req.voice or None, speed=req.speed)
+        resultat = mund.mund(
+            req.text, character=req.character, voice=req.voice or None, speed=req.speed
+        )
         if resultat is None:
             status = mund.mund_status()
-            raise HTTPException(status_code=503, detail={
-                "error": "no healthy speech backend",
-                "waehler": status["waehler"],
-                "verfuegbar": status["verfuegbar"]})
-        return Response(content=resultat.audio, media_type="audio/wav",
-                        headers={"Content-Disposition": 'inline; filename="mund.wav"'})
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "no healthy speech backend",
+                    "waehler": status["waehler"],
+                    "verfuegbar": status["verfuegbar"],
+                },
+            )
+        return Response(
+            content=resultat.audio,
+            media_type="audio/wav",
+            headers={"Content-Disposition": 'inline; filename="mund.wav"'},
+        )
 
     @app.get("/v1/shield")
     def shield_door(limit: int = 20) -> dict:
@@ -588,7 +634,11 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # writer: add a language to voice.py and the picker would still offer
         # two, which looks like the language does not exist.
         out["languages"] = [
-            {"code": code, "name": voice.LANGUAGES[code], "default": code == voice.DEFAULT_LANG}
+            {
+                "code": code,
+                "name": voice.LANGUAGES[code],
+                "default": code == voice.DEFAULT_LANG,
+            }
             for code in voice.supported()
         ]
         return out
@@ -626,6 +676,7 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         changes state by being looked at — the same rule ``garden.start()`` obeys.
         """
         from openjarvis.sovereign.idle import garden_diagnosis, verify_units
+
         return {
             "contract": verify_units(),
             "garden": garden_diagnosis(),
@@ -650,8 +701,9 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # names look IDENTICAL from outside (410), never an existence oracle
         found, content = trialog_mod.read_trialog(ledger_dir, name)
         if not found:
-            raise HTTPException(status_code=410, detail={
-                "error": "not served", "name": name})
+            raise HTTPException(
+                status_code=410, detail={"error": "not served", "name": name}
+            )
         return {"name": name, "content": content}
 
     @app.post("/v1/chat", response_model=ChatResponse)
@@ -665,8 +717,13 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         ledger = InteractionLogger(ledger_dir)
         user_turns = [m for m in req.messages if m.role == "user"]
         if not user_turns:
-            raise HTTPException(status_code=422, detail={
-                "error": "no user turn", "message": "a chat needs at least one user turn"})
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "error": "no user turn",
+                    "message": "a chat needs at least one user turn",
+                },
+            )
         blocked: dict | None = None
         blocked_text = ""
         for turn in user_turns:
@@ -682,8 +739,14 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
                 blocked_text = turn.content
                 break
         if blocked is not None:
-            _hold("POST /v1/chat", "exchange", blocked, blocked_text,
-                  ledger, "api chat refused")
+            _hold(
+                "POST /v1/chat",
+                "exchange",
+                blocked,
+                blocked_text,
+                ledger,
+                "api chat refused",
+            )
 
         last = user_turns[-1].content
         verdict = link.govern(last)
@@ -695,31 +758,44 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
 
         resolved = daily.stimme(model=req.model)
         if resolved is None:
-            ledger.log_event("CHAT", "api chat attempted, engine unavailable (503)",
-                             actor="Bianca/api")
-            raise HTTPException(status_code=503,
-                                detail="no healthy inference engine "
-                                "(owner override, default, discovery)")
+            ledger.log_event(
+                "CHAT",
+                "api chat attempted, engine unavailable (503)",
+                actor="Bianca/api",
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="no healthy inference engine "
+                "(owner override, default, discovery)",
+            )
         engine = resolved[1]
         # Set 26: the tail is written once, in voice.py. It was open-coded
         # here twice with identical wording and once in the CLI with different
         # wording, which is how a language ends up honoured at three doors and
         # forgotten at the fourth.
         cycle = link.prepare()["cycle_state"]
-        soul = (f"{daily.load_soul()}\n"
-                f"Current cycle: {cycle}. "
-                f"Recommended approach: {recommended}. "
-                f"{voice.tail(req.lang, cycle)}")
+        soul = (
+            f"{daily.load_soul()}\n"
+            f"Current cycle: {cycle}. "
+            f"Recommended approach: {recommended}. "
+            f"{voice.tail(req.lang, cycle)}"
+        )
         messages = [Message(role=Role.SYSTEM, content=soul)]
         for m in req.messages:
-            messages.append(Message(
-                role=Role.USER if m.role == "user" else Role.ASSISTANT,
-                content=m.content))
+            messages.append(
+                Message(
+                    role=Role.USER if m.role == "user" else Role.ASSISTANT,
+                    content=m.content,
+                )
+            )
         try:
-            result = engine.generate(messages, model=req.model,
-                                     temperature=0.7, max_tokens=1024)
+            result = engine.generate(
+                messages, model=req.model, temperature=0.7, max_tokens=1024
+            )
         except EngineConnectionError as exc:
-            ledger.log_event("CHAT", "api chat attempted, engine error", actor="Bianca/api")
+            ledger.log_event(
+                "CHAT", "api chat attempted, engine error", actor="Bianca/api"
+            )
             raise HTTPException(status_code=503, detail=f"engine error: {exc}")
         reply = (result.get("content") or "").strip()
         # the delivered words meet the governor too — the record says what
@@ -732,9 +808,14 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             actor="Bianca/api",
         )
         # Set 28: the other half of the mirror — see POST /v1/ask.
-        shield.record_grown("POST /v1/chat", reply_v, last,
-                            uracil=cycle, turns=len(req.messages),
-                            reply_chars=len(reply))
+        shield.record_grown(
+            "POST /v1/chat",
+            reply_v,
+            last,
+            uracil=cycle,
+            turns=len(req.messages),
+            reply_chars=len(reply),
+        )
         return ChatResponse(
             governance=verdict,
             reply_governance={
@@ -783,32 +864,41 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         ledger = InteractionLogger(ledger_dir)
         try:
             out = governed_agent_ask(
-                req.query, model=req.model, max_turns=req.max_turns,
-                ledger_dir=Path(ledger_dir), lang=req.lang,
+                req.query,
+                model=req.model,
+                max_turns=req.max_turns,
+                ledger_dir=Path(ledger_dir),
+                lang=req.lang,
                 where="POST /v1/agent",
             )
         except RuntimeError as exc:
             # A dead engine is never drawn as an answer. 503, and the surface
             # shows ENGINE_DOWN rather than an empty bubble.
-            ledger.log_event("AGENT", f"api agent attempted, engine unavailable: {exc}",
-                             actor="Bianca/api")
+            ledger.log_event(
+                "AGENT",
+                f"api agent attempted, engine unavailable: {exc}",
+                actor="Bianca/api",
+            )
             raise HTTPException(status_code=503, detail=str(exc))
 
         governance = out.get("governance") or {}
         if governance.get("verdict") == "zurueckhalten":
-            raise HTTPException(status_code=403, detail={
-                "governance": governance,
-                "blocked": True,
-                # lifted, not recomputed: the agent computed it once and used the
-                # same object for the mirror, so the caller and the owner read
-                # one direction rather than two that could drift apart
-                "direction": out.get("direction"),
-                "message": (
-                    f"The run was NOT approved (risk={governance.get('risk')}, "
-                    f"alignment={governance.get('alignment')}). "
-                    f"Verdict: {governance.get('verdict')}."
-                ),
-            })
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "governance": governance,
+                    "blocked": True,
+                    # lifted, not recomputed: the agent computed it once and used the
+                    # same object for the mirror, so the caller and the owner read
+                    # one direction rather than two that could drift apart
+                    "direction": out.get("direction"),
+                    "message": (
+                        f"The run was NOT approved (risk={governance.get('risk')}, "
+                        f"alignment={governance.get('alignment')}). "
+                        f"Verdict: {governance.get('verdict')}."
+                    ),
+                },
+            )
 
         state = out["state"]
         checks = [{"tool": c["tool"], "verdict": c["verdict"]} for c in state.checks]
@@ -844,21 +934,35 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         topic = (req.topic or "").strip() or trialog_mod.default_topic()
         topic_v = link.govern(topic)
         if topic_v["verdict"] == "zurueckhalten":
-            _hold("POST /v1/trialog", "topic", topic_v, topic, ledger,
-                  "api trialog refused at the topic")
+            _hold(
+                "POST /v1/trialog",
+                "topic",
+                topic_v,
+                topic,
+                ledger,
+                "api trialog refused at the topic",
+            )
 
-        from openjarvis.core.types import Message, Role
+        from openjarvis.core.types import Message
 
         resolved = daily.stimme(model=req.model)
         if resolved is None:
-            ledger.log_event("TRIALOG", "api trialog attempted, engine unavailable (503)",
-                             actor="Bianca/api")
-            raise HTTPException(status_code=503,
-                                detail="no healthy inference engine "
-                                "(owner override, default, discovery)")
+            ledger.log_event(
+                "TRIALOG",
+                "api trialog attempted, engine unavailable (503)",
+                actor="Bianca/api",
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="no healthy inference engine "
+                "(owner override, default, discovery)",
+            )
 
         out = trialog_mod.run_trialog(
-            link, topic=topic, engine=resolved[1], model=req.model,
+            link,
+            topic=topic,
+            engine=resolved[1],
+            model=req.model,
             rounds=req.rounds,
             make_message=lambda role, content: Message(role=role, content=content),
             models=req.models,
@@ -876,33 +980,37 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
                 f"partial record kept as {saved.name}",
                 actor="Bianca/api",
             )
-            raise HTTPException(status_code=503, detail={
-                "error": "deliberation interrupted",
-                "reason": out["stopped_reason"],
-                "completed": False,
-                "topic": out["topic"],
-                "rounds": out["rounds"],
-                "model": out["model"],
-                # the same two fields on the interrupted path: a deliberation that
-                # stopped after four turns still ran through three models, and a
-                # partial record that does not say which is a record that cannot
-                # be compared with a complete one.
-                "models": out["models"],
-                "same_model_everywhere": out["same_model_everywhere"],
-                "voices": out["voices"],
-                "turns": out["turns"],
-                "transcript": out["transcript"],
-                "governance": out["governance"],
-                "topic_governance": topic_v,
-                "eye_warned": out["eye_warned"],
-                "summary": out["summary"],
-                "saved": saved.name,
-            })
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "deliberation interrupted",
+                    "reason": out["stopped_reason"],
+                    "completed": False,
+                    "topic": out["topic"],
+                    "rounds": out["rounds"],
+                    "model": out["model"],
+                    # the same two fields on the interrupted path: a deliberation that
+                    # stopped after four turns still ran through three models, and a
+                    # partial record that does not say which is a record that cannot
+                    # be compared with a complete one.
+                    "models": out["models"],
+                    "same_model_everywhere": out["same_model_everywhere"],
+                    "voices": out["voices"],
+                    "turns": out["turns"],
+                    "transcript": out["transcript"],
+                    "governance": out["governance"],
+                    "topic_governance": topic_v,
+                    "eye_warned": out["eye_warned"],
+                    "summary": out["summary"],
+                    "saved": saved.name,
+                },
+            )
         # Set 28: Resonanz gets a relation instead of a count — who brought what
         # the others did not. `GOLD_VALUES` is read off the gate, never copied,
         # and the read model says out loud what it cannot measure.
         out["complementarity"] = trialog_mod.complementarity(
-            out["turns"], ValueGovernor.GOLD_VALUES,
+            out["turns"],
+            ValueGovernor.GOLD_VALUES,
         )
         return {
             "topic": out["topic"],
@@ -948,12 +1056,24 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         ledger = InteractionLogger(ledger_dir)
         topic_v = link.govern(req.topic)
         if topic_v["verdict"] == "zurueckhalten":
-            _hold("POST /v1/sessions", "topic", topic_v, req.topic, ledger,
-                  "api session refused at the topic")
+            _hold(
+                "POST /v1/sessions",
+                "topic",
+                topic_v,
+                req.topic,
+                ledger,
+                "api session refused at the topic",
+            )
         goal_v = link.govern(req.goal)
         if goal_v["verdict"] == "zurueckhalten":
-            _hold("POST /v1/sessions", "goal", goal_v, req.goal, ledger,
-                  "api session refused at the goal")
+            _hold(
+                "POST /v1/sessions",
+                "goal",
+                goal_v,
+                req.goal,
+                ledger,
+                "api session refused at the goal",
+            )
 
         # The criterion is not judged — it is *checked*: a word outside the
         # vocabulary is a 400 with the vocabulary in it, not a 403. A 403 would
@@ -964,9 +1084,15 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         if why:
             raise HTTPException(status_code=400, detail=why)
 
-        state = session_mod.create(ledger_dir, req.topic, req.goal, req.stop_when,
-                                   ceiling=req.ceiling, model=req.model,
-                                   models=req.models or None)
+        state = session_mod.create(
+            ledger_dir,
+            req.topic,
+            req.goal,
+            req.stop_when,
+            ceiling=req.ceiling,
+            model=req.model,
+            models=req.models or None,
+        )
         pid = session_mod.spawn(ledger_dir, state["id"]) if req.start else None
         state = session_mod.read_state(ledger_dir, state["id"]) or state
         state["running"] = bool(pid)
@@ -995,24 +1121,33 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
     def session_criteria() -> dict:
         return {
             "criteria": [
-                {"name": "owner-accepts",
-                 "label": "der Eigentümer nimmt den Vorschlag an",
-                 "closes": "only the owner, through POST /v1/sessions/{id}/accept",
-                 "proposed_when": "every voice held a gold-aligned verdict in the last "
-                                  "round — a condition on the governance record, never "
-                                  "a voice's opinion of itself"},
-                {"name": "idle-contract",
-                 "label": "der Knoten liest den Idle-Vertrag selbst",
-                 "closes": "the node, when idle.verify_units()['contract_holds']",
-                 "proposed_when": "never proposed — it is checked, not proposed"},
+                {
+                    "name": "owner-accepts",
+                    "label": "der Eigentümer nimmt den Vorschlag an",
+                    "closes": "only the owner, through POST /v1/sessions/{id}/accept",
+                    "proposed_when": (
+                        "every voice held a gold-aligned verdict in the last round — "
+                        "a condition on the governance record, never a voice's opinion "
+                        "of itself"
+                    ),
+                },
+                {
+                    "name": "idle-contract",
+                    "label": "der Knoten liest den Idle-Vertrag selbst",
+                    "closes": "the node, when idle.verify_units()['contract_holds']",
+                    "proposed_when": "never proposed — it is checked, not proposed",
+                },
             ],
             "why_only_these": (
                 "a free-text criterion would be a judge that nobody built and nobody "
                 "checked. set 29 measured that three different models change the words "
-                "and never the verdict, so the model is not the judge either."),
+                "and never the verdict, so the model is not the judge either."
+            ),
             "the_ceiling_is_not_a_criterion": (
-                "a ceiling is a budget in model calls. reaching it closes the session as "
-                "'ceiling_reached' and the record says the goal was NOT met."),
+                "a ceiling is a budget in model calls. reaching it closes "
+                "the session as 'ceiling_reached' and the record says the goal "
+                "was NOT met."
+            ),
         }
 
     @app.get("/v1/sessions/{session_id}")
@@ -1042,7 +1177,8 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             "known": list(session_mod.SESSION_CRITERIA),
             "the_model_is_not_the_judge": (
                 "a different model changes the words, never the verdict — set 29 "
-                "measured it over four rounds with three models"),
+                "measured it over four rounds with three models"
+            ),
         }
         return out
 
@@ -1061,21 +1197,39 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         link = default_link()
         v = link.govern(req.text)
         if v["verdict"] == "zurueckhalten":
-            _hold("POST /v1/sessions/say", "turn", v, req.text,
-                  InteractionLogger(ledger_dir), "api session refused the owner's turn")
+            _hold(
+                "POST /v1/sessions/say",
+                "turn",
+                v,
+                req.text,
+                InteractionLogger(ledger_dir),
+                "api session refused the owner's turn",
+            )
         session_mod.say(ledger_dir, session_id, req.text)
         InteractionLogger(ledger_dir).log_event(
-            "SESSION", f"owner spoke into {session_id} "
-                       f"({v['verdict']}, gold={','.join(v.get('gold_hits') or []) or '—'})",
-            actor="Bianca/api")
+            "SESSION",
+            f"owner spoke into {session_id} "
+            f"({v['verdict']}, gold={','.join(v.get('gold_hits') or []) or '—'})",
+            actor="Bianca/api",
+        )
         resumed = False
         if not session_mod.is_running(session_id) and state.get("status") in (
-                "new", "running", "awaiting_owner", "ceiling_reached"):
+            "new",
+            "running",
+            "awaiting_owner",
+            "ceiling_reached",
+        ):
             resumed = bool(session_mod.spawn(ledger_dir, session_id))
-        return {"id": session_id, "queued": True, "verdict": v,
-                "resumed": resumed,
-                "note": ("the turn is queued, not answered — the team reads it in "
-                         "the next round it takes")}
+        return {
+            "id": session_id,
+            "queued": True,
+            "verdict": v,
+            "resumed": resumed,
+            "note": (
+                "the turn is queued, not answered — the team reads it in "
+                "the next round it takes"
+            ),
+        }
 
     @app.post("/v1/sessions/{session_id}/accept")
     def session_accept(session_id: str) -> dict:
@@ -1105,33 +1259,45 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # moment: the team proposes, the owner accepts. A door that can refuse
         # that is not a guard, it is a wall.
         if state.get("status") == "awaiting_owner":
-            offen = [x for x in session_mod.read_proposals(ledger_dir, session_id)
-                     if not x.get("closed")]
+            offen = [
+                x
+                for x in session_mod.read_proposals(ledger_dir, session_id)
+                if not x.get("closed")
+            ]
             if not offen:
                 raise HTTPException(
                     status_code=409,
-                    detail=("the team asked the owner to accept and left no open "
-                            "proposal behind — the record is inconsistent, and this "
-                            "door will not invent the proposal it was meant to hear."))
+                    detail=(
+                        "the team asked the owner to accept and left no open "
+                        "proposal behind — the record is inconsistent, and this "
+                        "door will not invent the proposal it was meant to hear."
+                    ),
+                )
             # straight through to the acceptance below
         elif state.get("closed") and state.get("status") not in ("new", "running"):
             raise HTTPException(
                 status_code=409,
-                detail=("this session is already closed as "
-                        f"'{state.get('status')}', written by "
-                        f"'{state.get('closed_by') or 'unknown'}' at "
-                        f"{state.get('closed')}: {state.get('closed_because')}. "
-                        "A close is taken once; a second one would be the same "
-                        "decision counted twice."))
+                detail=(
+                    "this session is already closed as "
+                    f"'{state.get('status')}', written by "
+                    f"'{state.get('closed_by') or 'unknown'}' at "
+                    f"{state.get('closed')}: {state.get('closed_because')}. "
+                    "A close is taken once; a second one would be the same "
+                    "decision counted twice."
+                ),
+            )
         proposals = session_mod.read_proposals(ledger_dir, session_id)
         open_ones = [p for p in proposals if not p.get("closed")]
         if not open_ones:
             raise HTTPException(
                 status_code=409,
-                detail=("the team has proposed no close. This session ends on the "
-                        "owner's word alone only when the gate held nothing and "
-                        "warned nobody in the last round — that condition has not "
-                        "been met."))
+                detail=(
+                    "the team has proposed no close. This session ends on the "
+                    "owner's word alone only when the gate held nothing and "
+                    "warned nobody in the last round — that condition has not "
+                    "been met."
+                ),
+            )
         # 🚨 Kill, then close **once, and by the owner**. The first version wrote
         # the fields here by hand, which made this door a fourth writer of
         # `state.json` and left the race open: `accept` writes `complete`, the
@@ -1144,35 +1310,48 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         if pid:
             import os as _os
             import signal as _signal
+
             try:
                 _os.kill(pid, _signal.SIGTERM)
             except OSError:
                 pid = None
         out = session_mod.close(
-            ledger_dir, session_id, "complete",
+            ledger_dir,
+            session_id,
+            "complete",
             f"the owner accepted the proposal of round {open_ones[-1].get('round')}",
             by="owner",
         )
         # the proposal is marked in place, by appending the closed form, so the
         # file itself says which one was taken rather than leaving that to the
         # reader's inference
-        session_mod.append_proposal(ledger_dir, session_id, {
-            "round": open_ones[-1].get("round"),
-            "at": open_ones[-1].get("at"),
-            "trigger": open_ones[-1].get("trigger"),
-            "evidence": open_ones[-1].get("evidence"),
-            "closed": True,
-            "closed_by": "owner",
-        })
+        session_mod.append_proposal(
+            ledger_dir,
+            session_id,
+            {
+                "round": open_ones[-1].get("round"),
+                "at": open_ones[-1].get("at"),
+                "trigger": open_ones[-1].get("trigger"),
+                "evidence": open_ones[-1].get("evidence"),
+                "closed": True,
+                "closed_by": "owner",
+            },
+        )
         InteractionLogger(ledger_dir).log_event(
-            "SESSION", f"owner accepted the close of {session_id}", actor="Bianca/api")
-        return {"id": session_id, "status": out["status"],
-                "closed_because": out["closed_because"],
-                "closed_by": out["closed_by"],
-                "accepted_round": open_ones[-1].get("round"),
-                "process_was_running": bool(pid),
-                "note": ("the process was asked to stop and does not write over "
-                         "this — a person's close outranks a process exit")}
+            "SESSION", f"owner accepted the close of {session_id}", actor="Bianca/api"
+        )
+        return {
+            "id": session_id,
+            "status": out["status"],
+            "closed_because": out["closed_because"],
+            "closed_by": out["closed_by"],
+            "accepted_round": open_ones[-1].get("round"),
+            "process_was_running": bool(pid),
+            "note": (
+                "the process was asked to stop and does not write over "
+                "this — a person's close outranks a process exit"
+            ),
+        }
 
     @app.post("/v1/sessions/{session_id}/stop")
     def session_stop(session_id: str, reason: str = "stopped by the owner") -> dict:
@@ -1184,12 +1363,15 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             # it is the same fact: a close was taken once.
             raise HTTPException(
                 status_code=409,
-                detail=("this session is already closed as "
-                        f"'{state.get('status')}', written by "
-                        f"'{state.get('closed_by') or 'unknown'}' at "
-                        f"{state.get('closed')}: {state.get('closed_because')}. "
-                        "Your reason is NOT in the record — the words that ended "
-                        "it are the ones already there."))
+                detail=(
+                    "this session is already closed as "
+                    f"'{state.get('status')}', written by "
+                    f"'{state.get('closed_by') or 'unknown'}' at "
+                    f"{state.get('closed')}: {state.get('closed_because')}. "
+                    "Your reason is NOT in the record — the words that ended "
+                    "it are the ones already there."
+                ),
+            )
         # `pending` is the honest half: a live process closes at its next voice
         # boundary, so reporting `stopped` here would be a status the record does
         # not hold yet. The owner is told the difference instead of being handed
@@ -1200,11 +1382,13 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             "closed_because": state.get("closed_because"),
             "pending": bool(state.get("pending")),
             **({"stops_when": state["stops_when"]} if state.get("pending") else {}),
-            "note": ("a stop is not instant: a model call already in flight is not "
-                     "interrupted, so the record becomes final at the next voice "
-                     "boundary — read `status` again, or watch the session"
-                     if state.get("pending") else
-                     "the record is final: no process was running to write it"),
+            "note": (
+                "a stop is not instant: a model call already in flight is not "
+                "interrupted, so the record becomes final at the next voice "
+                "boundary — read `status` again, or watch the session"
+                if state.get("pending")
+                else "the record is final: no process was running to write it"
+            ),
         }
 
     @app.get("/v1/models")
@@ -1232,11 +1416,14 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             names = list(resolved[1].list_models()) if resolved else []
         except Exception as exc:  # noqa: BLE001 - the door must never raise
             why = f"{type(exc).__name__}: {exc}"
-            return {"models": [], "default": daily.default_model(),
-                    "engine": motor.describe(None, why),
-                    "error": why,
-                    "note": "the list is empty because the engine could not be "
-                            "reached — this is not a statement that no models exist"}
+            return {
+                "models": [],
+                "default": daily.default_model(),
+                "engine": motor.describe(None, why),
+                "error": why,
+                "note": "the list is empty because the engine could not be "
+                "reached — this is not a statement that no models exist",
+            }
         return {
             "models": names,
             "default": daily.default_model(),
@@ -1266,7 +1453,9 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         ledger = InteractionLogger(ledger_dir)
         verdict = link.govern(req.query)
         if verdict["verdict"] == "zurueckhalten":
-            _hold("POST /v1/ask", "request", verdict, req.query, ledger, "api ask refused")
+            _hold(
+                "POST /v1/ask", "request", verdict, req.query, ledger, "api ask refused"
+            )
         composed = compose_query(req.query, context="Bianca node via API")
         recommended = composed["final"]["next"]
 
@@ -1275,27 +1464,40 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
 
         resolved = daily.stimme(model=req.model)
         if resolved is None:
-            ledger.log_event("ASK", "api ask attempted, engine unavailable (503)", actor="Bianca/api")
-            raise HTTPException(status_code=503, detail="no healthy inference engine "
-                                "(owner override, default, discovery)")
+            ledger.log_event(
+                "ASK", "api ask attempted, engine unavailable (503)", actor="Bianca/api"
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="no healthy inference engine "
+                "(owner override, default, discovery)",
+            )
         engine = resolved[1]
         # Set 26: the tail is written once, in voice.py. It was open-coded
         # here twice with identical wording and once in the CLI with different
         # wording, which is how a language ends up honoured at three doors and
         # forgotten at the fourth.
         cycle = link.prepare()["cycle_state"]
-        soul = (f"{daily.load_soul()}\n"
-                f"Current cycle: {cycle}. "
-                f"Recommended approach: {recommended}. "
-                f"{voice.tail(req.lang, cycle)}")
+        soul = (
+            f"{daily.load_soul()}\n"
+            f"Current cycle: {cycle}. "
+            f"Recommended approach: {recommended}. "
+            f"{voice.tail(req.lang, cycle)}"
+        )
         try:
             result = engine.generate(
-                [Message(role=Role.SYSTEM, content=soul),
-                 Message(role=Role.USER, content=req.query)],
-                model=req.model, temperature=0.7, max_tokens=1024,
+                [
+                    Message(role=Role.SYSTEM, content=soul),
+                    Message(role=Role.USER, content=req.query),
+                ],
+                model=req.model,
+                temperature=0.7,
+                max_tokens=1024,
             )
         except EngineConnectionError as exc:
-            ledger.log_event("ASK", f"api ask attempted, engine error", actor="Bianca/api")
+            ledger.log_event(
+                "ASK", "api ask attempted, engine error", actor="Bianca/api"
+            )
             raise HTTPException(status_code=503, detail=f"engine error: {exc}")
         reply = result.get("content", "").strip()
         # the generated reply meets the governor too — the record says what
@@ -1311,8 +1513,9 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         # Set 28: the other half of the mirror. One call, three doors — and a
         # claim in verify_claims.py asserts that every door which generates an
         # answer records one, so the next door added cannot forget silently.
-        shield.record_grown("POST /v1/ask", reply_v, req.query,
-                            uracil=cycle, reply_chars=len(reply))
+        shield.record_grown(
+            "POST /v1/ask", reply_v, req.query, uracil=cycle, reply_chars=len(reply)
+        )
         return AskResponse(
             governance=verdict,
             reply_governance={
@@ -1338,11 +1541,16 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
     def external_agent_info(agent_type: str) -> dict:
         agent_info = external_agents.get_agent_info(agent_type)
         if not agent_info:
-            raise HTTPException(status_code=404, detail={"error": "Agent type not found", "type": agent_type})
+            raise HTTPException(
+                status_code=404,
+                detail={"error": "Agent type not found", "type": agent_type},
+            )
         return {"agent_type": agent_type, **agent_info}
 
     @app.post("/v1/external_agents/govern")
-    def external_agent_govern(req: ExternalAgentGovernRequest) -> ExternalAgentGovernResponse:
+    def external_agent_govern(
+        req: ExternalAgentGovernRequest,
+    ) -> ExternalAgentGovernResponse:
         result = external_agents.govern_external_request(
             request=req.request,
             agent_type=req.agent_type,
@@ -1354,7 +1562,9 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         return ExternalAgentGovernResponse(**result)
 
     @app.post("/v1/external_agents/tool_check")
-    def external_agent_tool_check(req: ExternalAgentToolCheckRequest) -> ExternalAgentGovernResponse:
+    def external_agent_tool_check(
+        req: ExternalAgentToolCheckRequest,
+    ) -> ExternalAgentGovernResponse:
         result = external_agents.check_external_tool_use(
             tool_name=req.tool_name,
             tool_args=req.tool_args,
@@ -1366,7 +1576,9 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
         return ExternalAgentGovernResponse(**result)
 
     @app.post("/v1/external_agents/batch_govern")
-    def external_agent_batch_govern(req: ExternalAgentBatchGovernRequest) -> ExternalAgentBatchResponse:
+    def external_agent_batch_govern(
+        req: ExternalAgentBatchGovernRequest,
+    ) -> ExternalAgentBatchResponse:
         results = external_agents.batch_govern_external(
             requests=req.requests,
             agent_type=req.agent_type,
@@ -1374,11 +1586,16 @@ def create_app(ledger_dir: str | None = None) -> FastAPI:
             ledger_dir=Path(ledger_dir) if ledger_dir else None,
             source=req.source,
         )
-        return ExternalAgentBatchResponse(results=[ExternalAgentGovernResponse(**r) for r in results], count=len(results))
+        return ExternalAgentBatchResponse(
+            results=[ExternalAgentGovernResponse(**r) for r in results],
+            count=len(results),
+        )
 
     @app.get("/v1/external_agents/status")
     def external_agents_status() -> ExternalAgentStatusResponse:
-        result = external_agents.get_external_agent_status(ledger_dir=Path(ledger_dir) if ledger_dir else None)
+        result = external_agents.get_external_agent_status(
+            ledger_dir=Path(ledger_dir) if ledger_dir else None
+        )
         return ExternalAgentStatusResponse(**result)
 
     return app

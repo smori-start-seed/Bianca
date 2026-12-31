@@ -21,7 +21,6 @@ seams the platform already exposes:
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from openjarvis.sovereign.harmony import Harmony
@@ -120,7 +119,10 @@ def report(
     extra: Optional[str] = None,
 ) -> str:
     """Report telemetry into the Interaction Ledger and return the log path."""
-    msg = f"value={value or '—'} | harm_avoided={harm or '—'} | learning={learning or '—'}"
+    msg = (
+        f"value={value or '—'} | harm_avoided={harm or '—'} | "
+        f"learning={learning or '—'}"
+    )
     if extra:
         msg = f"{msg} | {extra}"
     return ledger.log_event("TELEMETRY", msg, actor="Bianca/sovereign")
