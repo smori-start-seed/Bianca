@@ -40,10 +40,10 @@ from openjarvis.sovereign.bridge import (
     report,
 )
 from openjarvis.sovereign.harmony import STAGE_GATE_QUESTIONS, STAGES
-from openjarvis.sovereign.link import default_link
+from openjarvis.sovereign.link import default_alf_root, default_link
 from openjarvis.sovereign.logger import InteractionLogger
 
-ALF_ROOT = Path(os.environ.get("BIANCA_ALF_ROOT", "/home/sam/Repos/ALF"))
+ALF_ROOT = default_alf_root()
 
 
 # ---------------------------------------------------------------------------
