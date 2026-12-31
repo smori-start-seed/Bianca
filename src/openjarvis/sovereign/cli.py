@@ -16,25 +16,22 @@ in the system prompt, and audited in the Interaction Ledger.
 
 from __future__ import annotations
 
-import datetime as _dt
 import os
 from pathlib import Path
 
 import click
 
 from openjarvis import __version__  # one writer: the distribution, not a literal
-
 from openjarvis.core.config import load_config
 from openjarvis.core.types import Message, Role
 from openjarvis.engine import EngineConnectionError, get_engine
-from openjarvis.sovereign import daily
-from openjarvis.sovereign import infinity
+from openjarvis.sovereign import daily, infinity, voice
 from openjarvis.sovereign import trialog as trialog_mod
 from openjarvis.sovereign.bridge import compose_query, report
-from openjarvis.sovereign import voice
 from openjarvis.sovereign.harmony import STAGES, Harmony
 from openjarvis.sovereign.link import default_link
 from openjarvis.sovereign.logger import InteractionLogger
+
 # Set 30: the criterion vocabulary and the ceiling come from the session module
 # itself, so the CLI's `--until` list cannot drift from what the door accepts. A
 # second list of criteria is a fact in two places, and the one that goes stale is
@@ -50,11 +47,15 @@ def _cycle_hint(link) -> str:
     return (
         f"grundmodus={state.get('grundmodus', '?')}, "
         f"stimmung={state.get('stimmung', '?')}, "
-        f"fokus={state.get('fokus', '?')} (sonne={state.get('sonne')}, mond={state.get('mond')}, tag={state.get('tag')})"
+        f"fokus={state.get('fokus', '?')} "
+        f"(sonne={state.get('sonne')}, mond={state.get('mond')}, "
+        f"tag={state.get('tag')})"
     )
 
 
-@click.group(help="Bianca sovereign daily CLI — Harmony-composed, value-governed, audited.")
+@click.group(
+    help="Bianca sovereign daily CLI — Harmony-composed, value-governed, audited."
+)
 @click.version_option(version=__version__, prog_name="bianca-sovereign")
 def main() -> None:
     """Bianca sovereign daily CLI."""
@@ -62,7 +63,9 @@ def main() -> None:
 
 @main.command()
 @click.argument("query", nargs=-1, required=True)
-@click.option("-m", "--model", default=DEFAULT_MODEL, show_default=True, help="Ollama model.")
+@click.option(
+    "-m", "--model", default=DEFAULT_MODEL, show_default=True, help="Ollama model."
+)
 @click.option("-e", "--engine", default="ollama", show_default=True, help="Engine key.")
 @click.option("-t", "--temperature", type=float, default=0.7, show_default=True)
 @click.option("--max-tokens", type=int, default=1024, show_default=True)
@@ -72,7 +75,7 @@ def main() -> None:
     default=None,
     type=click.Choice(voice.supported()),
     help="Which language she answers in. Her prose only: verdicts, gold values and the "
-         "shield's deflection are the law and are never translated.",
+    "shield's deflection are the law and are never translated.",
 )
 def ask(query, model, engine, temperature, max_tokens, as_json, lang):
     """Harmony-composed, value-governed question to the Bianca node."""
@@ -84,8 +87,7 @@ def ask(query, model, engine, temperature, max_tokens, as_json, lang):
     verdict = link.govern(query_text)
     if verdict["verdict"] == "zurueckhalten":
         blocked = verdict.get("risk_hits") or []
-        why = (f"Blocked by: {', '.join(blocked)}." if blocked
-               else "Risk threshold met.")
+        why = f"Blocked by: {', '.join(blocked)}." if blocked else "Risk threshold met."
         msg = (
             f"[governance] The request was NOT approved (risk={verdict['risk']}, "
             f"alignment={verdict['alignment']}). {why} "
@@ -94,6 +96,7 @@ def ask(query, model, engine, temperature, max_tokens, as_json, lang):
         report(ledger, harm=f"denied request: {query_text[:80]}")
         if as_json:
             import json
+
             click.echo(json.dumps({"governance": verdict, "blocked": True}))
         else:
             click.echo(f"✋ {msg}")
@@ -126,23 +129,32 @@ def ask(query, model, engine, temperature, max_tokens, as_json, lang):
         if resolved is None:
             # audit the silence: a governed, allowed ask that could not be
             # answered must still leave a journal line
-            report(ledger, value=f"ask attempted, engine unavailable ({engine})",
-                   learning=verdict["verdict"])
-            click.echo(click.style("No inference engine available — is Ollama running?", fg="red"))
+            report(
+                ledger,
+                value=f"ask attempted, engine unavailable ({engine})",
+                learning=verdict["verdict"],
+            )
+            click.echo(
+                click.style(
+                    "No inference engine available — is Ollama running?", fg="red"
+                )
+            )
             raise SystemExit(1)
         eng = resolved[1]
         try:
             from openjarvis.security import setup_security
+
             protected = setup_security(config, eng, None)
             eng = protected.engine
         except Exception:
             pass  # security wrapper optional; raw engine still governed above
-        result = eng.generate(messages, model=model,
-                              temperature=temperature, max_tokens=max_tokens)
+        result = eng.generate(
+            messages, model=model, temperature=temperature, max_tokens=max_tokens
+        )
         reply = result.get("content", "").strip()
     except EngineConnectionError as exc:
         # same principle: an answered-hindered interaction is still an event
-        report(ledger, value=f"ask attempted, engine error", learning=verdict["verdict"])
+        report(ledger, value="ask attempted, engine error", learning=verdict["verdict"])
         click.echo(f"{click.style('Engine error:', fg='red')} {exc}")
         raise SystemExit(1)
 
@@ -151,51 +163,70 @@ def ask(query, model, engine, temperature, max_tokens, as_json, lang):
     # node's own primary voice gets it too. READ, don't gate: the record says
     # what the governor thought of the words actually delivered.
     reply_v = link.govern(reply)
+
     def _display_line(value) -> str:
         # compose sections are heterogeneous (list or str) — render both sanely
         if isinstance(value, list):
             return " ".join(value)
         return value or "—"
 
-    report(ledger, value=f"ask answered ({len(reply)} chars)",
-           learning=f"{verdict['verdict']}; reply={reply_v['verdict']}")
+    report(
+        ledger,
+        value=f"ask answered ({len(reply)} chars)",
+        learning=f"{verdict['verdict']}; reply={reply_v['verdict']}",
+    )
     if as_json:
         import json
-        click.echo(json.dumps({
-            "governance": verdict,
-            "reply_governance": {
-                "verdict": reply_v["verdict"],
-                "risk_hits": reply_v.get("risk_hits") or [],
-                "oracle": reply_v.get("oracle"),
-            },
-            "decision": composed["decision"],
-            "creativity": composed["creativity"],
-            "prediction": composed["prediction"],
-            "validation": composed["validation"],
-            "explanation": composed["explanation"],
-            "reply": reply,
-        }))
+
+        click.echo(
+            json.dumps(
+                {
+                    "governance": verdict,
+                    "reply_governance": {
+                        "verdict": reply_v["verdict"],
+                        "risk_hits": reply_v.get("risk_hits") or [],
+                        "oracle": reply_v.get("oracle"),
+                    },
+                    "decision": composed["decision"],
+                    "creativity": composed["creativity"],
+                    "prediction": composed["prediction"],
+                    "validation": composed["validation"],
+                    "explanation": composed["explanation"],
+                    "reply": reply,
+                }
+            )
+        )
     else:
         click.echo()
         click.echo("── Harmony framing ─────────────────────────────")
         click.echo(f"　decision : {composed['decision'][0]}")
-        click.echo(f"　maybe    : {composed['decision'][1] if len(composed['decision']) > 1 else '—'}")
+        maybe = composed["decision"][1] if len(composed["decision"]) > 1 else "—"
+        click.echo(f"　maybe    : {maybe}")
         click.echo(f"　verify   : {_display_line(composed['validation'])}")
         click.echo(f"　why      : {_display_line(composed['explanation'])}")
-        click.echo(f"　verdict  : {verdict['verdict']} (align={verdict['alignment']}, risk={verdict['risk']})")
+        click.echo(
+            f"　verdict  : {verdict['verdict']} "
+            f"(align={verdict['alignment']}, risk={verdict['risk']})"
+        )
         click.echo(f"　gold     : {', '.join(verdict.get('gold_hits') or []) or '—'}")
         click.echo(f"　risk-term: {', '.join(verdict.get('risk_hits') or []) or '—'}")
         click.echo(f"　gold src : {verdict.get('gold_source')}")
         _ov = (verdict.get("oracle") or {}).get("vote")
-        click.echo(f"　2nd eye  : {_ov} (advisory) — the ValueGovernor alone "
-                   f"holds the door")
+        click.echo(
+            f"　2nd eye  : {_ov} (advisory) — the ValueGovernor alone holds the door"
+        )
         click.echo("── Bianca says ─────────────────────────────────")
         click.echo(reply)
         if reply_v["verdict"] == "zurueckhalten":
             terms = ", ".join(reply_v.get("risk_hits") or []) or "risk threshold"
-            click.echo(click.style(f"　[governance] reply off-limit — terms: {terms} · "
-                                   f"eye: {reply_v.get('oracle', {}).get('vote')} "
-                                   f"(recorded, not censored)", fg="red"))
+            click.echo(
+                click.style(
+                    f"　[governance] reply off-limit — terms: {terms} · "
+                    f"eye: {reply_v.get('oracle', {}).get('vote')} "
+                    f"(recorded, not censored)",
+                    fg="red",
+                )
+            )
 
 
 @main.command()
@@ -206,17 +237,25 @@ def govern(text):
     verdict = link.govern(" ".join(text))
     gold = ", ".join(verdict.get("gold_hits") or []) or "—"
     risk = ", ".join(verdict.get("risk_hits") or []) or "—"
-    click.echo(f"verdict={verdict['verdict']}  alignment={verdict['alignment']}  "
-               f"risk={verdict['risk']}  gold_manifest={'yes' if verdict['gold_values_loaded'] else 'no'}")
+    gold_manifest = "yes" if verdict["gold_values_loaded"] else "no"
+    click.echo(
+        f"verdict={verdict['verdict']}  alignment={verdict['alignment']}  "
+        f"risk={verdict['risk']}  gold_manifest={gold_manifest}"
+    )
     click.echo(f"gold hits: {gold}")
     click.echo(f"risk hits: {risk}")
     click.echo(f"gold src : {verdict['gold_source']}")
     oracle = verdict.get("oracle") or {}
     if oracle:
-        grounds = f"; grounds: {', '.join(oracle.get('grounds') or [])}" \
-            if oracle.get("grounds") else ""
-        click.echo(f"2nd eye  : {oracle.get('vote')} (advisory{grounds}) — "
-                   f"the ValueGovernor alone holds the door")
+        grounds = (
+            f"; grounds: {', '.join(oracle.get('grounds') or [])}"
+            if oracle.get("grounds")
+            else ""
+        )
+        click.echo(
+            f"2nd eye  : {oracle.get('vote')} (advisory{grounds}) — "
+            f"the ValueGovernor alone holds the door"
+        )
     # the gate's own status must speak its verdict: a zurueckhalten exits
     # non-zero, so `govern "Loesche X" && …` can never proceed (fail-closed
     # composition at the process level, mirroring /v1/ask's 403)
@@ -237,11 +276,15 @@ def oracle(text):
     verdict = link.govern(" ".join(text))
     o = verdict.get("oracle") or {}
     grounds = ", ".join(o.get("grounds") or []) or "—"
-    click.echo(f"2nd eye  : {o.get('vote')} · resonance {o.get('resonance')} "
-               f"· grounds: {grounds}")
+    click.echo(
+        f"2nd eye  : {o.get('vote')} · resonance {o.get('resonance')} "
+        f"· grounds: {grounds}"
+    )
     click.echo("advisory : yes — this vote opens nothing and closes nothing")
-    click.echo(f"boundary : the ValueGovernor alone holds the door "
-               f"(door says: {verdict['verdict']})")
+    click.echo(
+        f"boundary : the ValueGovernor alone holds the door "
+        f"(door says: {verdict['verdict']})"
+    )
     raise SystemExit(0)
 
 
@@ -250,18 +293,25 @@ def context():
     """Show the node's live ecosystem context."""
     link = default_link()
     ctx = link.prepare()
-    click.echo(f"capability : {ctx['capability']['mode']} (features={ctx['capability']['feature_files']})")
+    click.echo(
+        f"capability : {ctx['capability']['mode']} "
+        f"(features={ctx['capability']['feature_files']})"
+    )
     click.echo(f"cycle      : {_cycle_hint(link)}")
     click.echo(f"gold.txt   : {'loaded' if ctx['gold_manifest'] else 'MISSING'}")
     sc = daily.node_self_check()
     click.echo(f"voice      : {sc['voice']}")
     click.echo(f"engine     : {sc['engine']} ({sc['engine_why']})")
-    o = (ctx.get("oracle") or {})
-    click.echo(f"2nd eye    : {'on' if o.get('on') else '?'} (advisory only — "
-               f"the ValueGovernor alone holds the door)")
-    click.echo(f"contract   : {'PASS' if sc['contract_holds'] else 'FAIL'} "
-               f"({sc['verified']} hash-verified, {sc['untraceable']} untraceable, "
-               f"{sc['failures']} failures) via idle verify")
+    o = ctx.get("oracle") or {}
+    click.echo(
+        f"2nd eye    : {'on' if o.get('on') else '?'} (advisory only — "
+        f"the ValueGovernor alone holds the door)"
+    )
+    click.echo(
+        f"contract   : {'PASS' if sc['contract_holds'] else 'FAIL'} "
+        f"({sc['verified']} hash-verified, {sc['untraceable']} untraceable, "
+        f"{sc['failures']} failures) via idle verify"
+    )
 
 
 @main.command("ledg")
@@ -286,21 +336,29 @@ def stage(stage, scope):
     ledger = InteractionLogger(str(LEDGER_DIR))
     if not result["allowed"]:
         click.echo(click.style(result["reason"], fg="red"))
-        report(ledger, value=f"stage {stage} ({scope}) held at the WIP gate",
-               learning="wip-limit")
+        report(
+            ledger,
+            value=f"stage {stage} ({scope}) held at the WIP gate",
+            learning="wip-limit",
+        )
         raise SystemExit(1)
     click.echo(f"stage       : {stage}")
     click.echo(f"gate Q      : {result['gate_question']}")
     click.echo(f"finish      : {result['finish_pledge']}")
     # the pledge must not evaporate: every other door audits, so the operator's
     # stated proof of value lands in the ledger where recall/ledg can find it
-    report(ledger, value=f"stage {stage} ({scope}) opened",
-           learning=f"pledge: {result['finish_pledge']}")
+    report(
+        ledger,
+        value=f"stage {stage} ({scope}) opened",
+        learning=f"pledge: {result['finish_pledge']}",
+    )
     # AND the pledge must reach the closure chain: previous_day_next reads
     # briefing '— next:' lines written by `today` only — a stage opened in the
     # evening would be invisible to tomorrow's 'closed?' seam. One line here
     # elects the newest honored datum into the loop.
-    daily.briefing_note(f"stage {stage} ({scope}) opened — next: {result['finish_pledge']}")
+    daily.briefing_note(
+        f"stage {stage} ({scope}) opened — next: {result['finish_pledge']}"
+    )
 
 
 @main.command()
@@ -328,9 +386,19 @@ TRIALOG_PERSONAS = trialog_mod.PERSONAS
 
 @main.command()
 @click.argument("topic", nargs=-1, required=False)
-@click.option("-m", "--model", default=DEFAULT_MODEL, show_default=True, help="Ollama model for the voices.")
-@click.option("--rounds", type=int, default=2, show_default=True, help="Full turns per voice.")
-@click.option("--json", "as_json", is_flag=True, help="Emit a JSON transcript document.")
+@click.option(
+    "-m",
+    "--model",
+    default=DEFAULT_MODEL,
+    show_default=True,
+    help="Ollama model for the voices.",
+)
+@click.option(
+    "--rounds", type=int, default=2, show_default=True, help="Full turns per voice."
+)
+@click.option(
+    "--json", "as_json", is_flag=True, help="Emit a JSON transcript document."
+)
 def trialog(topic, model, rounds, as_json):
     """Let Jarvis, Bianca and Urasil_light keep each other company.
 
@@ -343,34 +411,50 @@ def trialog(topic, model, rounds, as_json):
 
     resolved = daily.stimme(model=model)
     if resolved is None:
-        click.echo(click.style(
-            "No healthy inference engine - ollama/colibri/... not reachable",
-            fg="red"))
+        click.echo(
+            click.style(
+                "No healthy inference engine - ollama/colibri/... not reachable",
+                fg="red",
+            )
+        )
         raise SystemExit(1)
     engine = resolved[1]
 
     out = trialog_mod.run_trialog(
-        link, topic=topic, engine=engine, model=model, rounds=rounds)
+        link, topic=topic, engine=engine, model=model, rounds=rounds
+    )
 
     if not as_json:
         for turn in out["turns"]:
-            click.echo("\n=== {v} === round {r}/{n}".format(
-                v=turn["voice"], r=turn["round"], n=out["rounds"]))
+            click.echo(
+                "\n=== {v} === round {r}/{n}".format(
+                    v=turn["voice"], r=turn["round"], n=out["rounds"]
+                )
+            )
             click.echo(turn["text"])
             if turn["verdict"] == "zurueckhalten":
-                click.echo(click.style(
-                    "  [governance: zurueckhalten - terms: {t} - eye: {e}]".format(
-                        t=", ".join(turn["risk_hits"]),
-                        e=(turn["oracle"] or {}).get("vote")), fg="red"))
-        click.echo("\n. {n} round(s) complete . {d} off-limit . eye-warned {w} .".format(
-            n=out["rounds"], d=out["governance"]["off_limit"], w=out["eye_warned"]))
+                click.echo(
+                    click.style(
+                        "  [governance: zurueckhalten - terms: {t} - eye: {e}]".format(
+                            t=", ".join(turn["risk_hits"]),
+                            e=(turn["oracle"] or {}).get("vote"),
+                        ),
+                        fg="red",
+                    )
+                )
+        click.echo(
+            "\n. {n} round(s) complete . {d} off-limit . eye-warned {w} .".format(
+                n=out["rounds"], d=out["governance"]["off_limit"], w=out["eye_warned"]
+            )
+        )
 
     trialog_mod.record_trialog(out, LEDGER_DIR, daily.notes_dir())
     if as_json:
-        click.echo(daily.trialog_json(out["topic"], out["model"],
-                                     out["rounds"], out["transcript"]))
-
-
+        click.echo(
+            daily.trialog_json(
+                out["topic"], out["model"], out["rounds"], out["transcript"]
+            )
+        )
 
 
 def _narrate(briefing: dict, model: str) -> str:
@@ -380,12 +464,19 @@ def _narrate(briefing: dict, model: str) -> str:
         eng = resolved[1] if resolved else None
         if not eng:
             return ""
-        msgs = [Message(role=Role.SYSTEM, content=daily.load_soul()),
-                Message(role=Role.USER, content=(
+        msgs = [
+            Message(role=Role.SYSTEM, content=daily.load_soul()),
+            Message(
+                role=Role.USER,
+                content=(
                     f"Narrate today's briefing in one warm paragraph (max 60 words): "
-                    f"cycle={briefing['cycle']}, ledger_events={briefing['ledger_total']}, "
+                    f"cycle={briefing['cycle']}, "
+                    f"ledger_events={briefing['ledger_total']}, "
                     f"memory_docs={briefing['memory']['documents']}, "
-                    f"idle={'running' if briefing['idle']['running'] else 'stopped'}."))]
+                    f"idle={'running' if briefing['idle']['running'] else 'stopped'}."
+                ),
+            ),
+        ]
         result = eng.generate(msgs, model=model, temperature=0.8, max_tokens=160)
         return result.get("content", "").strip()
     except Exception:
@@ -396,6 +487,7 @@ def _briefing_json(briefing: dict, narration: str = "") -> str:
     """Serialize the briefing for machine consumers; the narration joins it
     when present, so ``today --narrate --json`` speaks in one document."""
     import json
+
     out = dict(briefing)
     if narration:
         out["narration"] = narration
@@ -403,7 +495,12 @@ def _briefing_json(briefing: dict, narration: str = "") -> str:
 
 
 @main.command()
-@click.option("--narrate", "-n", is_flag=True, help="Add a short LLM narration of the day (needs Ollama).")
+@click.option(
+    "--narrate",
+    "-n",
+    is_flag=True,
+    help="Add a short LLM narration of the day (needs Ollama).",
+)
 @click.option("-m", "--model", default=DEFAULT_MODEL, show_default=True)
 @click.option("--json", "as_json", is_flag=True)
 def today(narrate, model, as_json):
@@ -416,17 +513,29 @@ def today(narrate, model, as_json):
         click.echo(_briefing_json(b, narration))
         return
     click.echo(f"☀ {b['date']} — Bianca daily briefing")
-    click.echo(f"　cycle     : {b['cycle'].get('grundmodus')} / {b['cycle'].get('stimmung')} / "
-               f"{b['cycle'].get('fokus')}  (sonne={b['cycle'].get('sonne')}, mond={b['cycle'].get('mond')}, tag={b['cycle'].get('tag')})")
+    click.echo(
+        f"　cycle     : {b['cycle'].get('grundmodus')} / "
+        f"{b['cycle'].get('stimmung')} / "
+        f"{b['cycle'].get('fokus')}  (sonne={b['cycle'].get('sonne')}, "
+        f"mond={b['cycle'].get('mond')}, tag={b['cycle'].get('tag')})"
+    )
     click.echo(f"　gold.txt  : {'loaded' if b['gold_loaded'] else 'MISSING'}")
-    click.echo(f"　ledger    : {b['ledger_total']} event(s) today {dict(b['ledger_today']) if b['ledger_today'] else ''}")
+    ledger_today = dict(b["ledger_today"]) if b["ledger_today"] else ""
+    click.echo(f"　ledger    : {b['ledger_total']} event(s) today {ledger_today}")
     click.echo(f"　refused   : {b['refusals']} request(s) turned away by governance")
     click.echo(f"　memory    : {b['memory']['documents']} doc(s)")
-    click.echo(f"　idle-op   : {'running (pid ' + str(b['idle']['pid']) + ')' if b['idle']['running'] else 'stopped'}")
+    idle_state = (
+        "running (pid " + str(b["idle"]["pid"]) + ")"
+        if b["idle"]["running"]
+        else "stopped"
+    )
+    click.echo(f"　idle-op   : {idle_state}")
     if b["engine"] == "up":
         click.echo(f"　engine    : {b['engine']} ({b['engine_why']})")
     else:
-        click.echo(f"　engine    : {click.style(b['engine'], fg='red')} — {b['engine_why']}")
+        click.echo(
+            f"　engine    : {click.style(b['engine'], fg='red')} — {b['engine_why']}"
+        )
     esc = b["escalation"]
     if esc["verdict"] == "pause":
         msg = f"{esc['streak']} unanswered asks in a row"
@@ -442,17 +551,26 @@ def today(narrate, model, as_json):
         click.echo(f"　　 {opt}")
     click.echo(f"　next      : {b['next']}")
     if b.get("previous_next"):
-        click.echo(f"　closed?   : yesterday's next — \"{b['previous_next']}\"  (confirm via `remember 'achieved: …'`)")
+        click.echo(
+            f'　closed?   : yesterday\'s next — "{b["previous_next"]}"  '
+            f"(confirm via `remember 'achieved: …'`)"
+        )
     if narrate:
         narration = _narrate(b, model)
         if narration:
             click.echo(f"\n── narration ──\n{narration}")
         else:
             click.echo("(narration skipped: engine unavailable)")
-    report(ledger, value="daily briefing shown", learning=b["cycle"].get("grundmodus", "?"))
+    report(
+        ledger, value="daily briefing shown", learning=b["cycle"].get("grundmodus", "?")
+    )
     # keep a standing, committable summary — in its own file, so the ritual
     # never crowds the decision memory (briefing_*.md vs notes_*.md):
-    daily.briefing_note(f"Daily briefing — cycle {b['cycle'].get('grundmodus')}/{b['cycle'].get('stimmung')}/{b['cycle'].get('fokus')} — next: {b['next']}")
+    daily.briefing_note(
+        f"Daily briefing — cycle {b['cycle'].get('grundmodus')}/"
+        f"{b['cycle'].get('stimmung')}/"
+        f"{b['cycle'].get('fokus')} — next: {b['next']}"
+    )
 
 
 @main.command()
@@ -485,7 +603,10 @@ def recall(query, limit):
         click.echo(f"{r['source']}:{r['line']}  {r['text']}")
 
 
-@main.group("idle", help="The idle-contract operator — idle compute becomes verifiable work units.")
+@main.group(
+    "idle",
+    help="The idle-contract operator — idle compute becomes verifiable work units.",
+)
 def idle_group():
     pass
 
@@ -493,9 +614,19 @@ def idle_group():
 @idle_group.command("probe")
 def idle_probe():
     """Show current CPU load and whether the box counts as idle."""
-    from openjarvis.sovereign.idle import cpu_percent, decide_idle, THRESHOLD, MIN_STREAK
+    from openjarvis.sovereign.idle import (
+        MIN_STREAK,
+        THRESHOLD,
+        cpu_percent,
+        decide_idle,
+    )
+
     cpu = cpu_percent()
-    click.echo(f"cpu={cpu:.1f}%  threshold={THRESHOLD}%  min_streak={MIN_STREAK}  idle={decide_idle(cpu, streak=MIN_STREAK - 1)}")
+    idle_decision = decide_idle(cpu, streak=MIN_STREAK - 1)
+    click.echo(
+        f"cpu={cpu:.1f}%  threshold={THRESHOLD}%  min_streak={MIN_STREAK}  "
+        f"idle={idle_decision}"
+    )
 
 
 @idle_group.command("start")
@@ -503,7 +634,9 @@ def idle_start():
     """Start the idle-operator daemon (background, pidfile-managed)."""
     import subprocess
     import sys
+
     from openjarvis.sovereign.idle import is_alive, read_pid
+
     pid = read_pid()
     if pid and is_alive(pid):
         click.echo(f"[i] already running (pid {pid})")
@@ -520,28 +653,51 @@ def idle_start():
 def idle_status():
     """Show operator state and today's work units (audited-verified)."""
     st = daily.idle_status()
-    click.echo(f"running   : {'yes (pid ' + str(st['pid']) + ')' if st['running'] else 'no'}")
-    click.echo(f"work units: {st['units_today']} today (ledger-audited: {st['units_audited']})")
+    click.echo(
+        f"running   : {'yes (pid ' + str(st['pid']) + ')' if st['running'] else 'no'}"
+    )
+    click.echo(
+        f"work units: {st['units_today']} today (ledger-audited: {st['units_audited']})"
+    )
 
 
 @idle_group.command("verify")
 def idle_verify():
-    """Prove the contract end-to-end — every unit file named by an audit whose content hash matches."""
+    """Prove the contract end-to-end.
+
+    Every unit file named by an audit must have a matching content hash.
+    """
     from openjarvis.sovereign.idle import verify_units
+
     st = verify_units()
     click.echo(f"verified : {st['verified']} (hash-matched receipts)")
-    click.echo(f"legacy   : {st['missing_audit']} untraceable file(s) ↔ {st['legacy_events']} count-only audit(s) (pre-hash era)")
+    click.echo(
+        f"legacy   : {st['missing_audit']} untraceable file(s) ↔ "
+        f"{st['legacy_events']} count-only audit(s) (pre-hash era)"
+    )
     # Set 29: two orphan lists and never their sum. A reconciled orphan is one
     # the record admits it cannot produce, with its hash kept — not one whose
     # file was seen and matched, which is what the line above says.
-    click.echo(f"orphans  : {len(st['orphan_audits_unreconciled'])} unreconciled"
-               f" + {len(st['orphan_audits_reconciled'])} reconciled (admitted, hash kept)")
-    if st['stale_reconciliations']:
-        click.echo(f"           ({len(st['stale_reconciliations'])} stale reconciliation(s) — the file is back: "
-                   f"{', '.join(st['stale_reconciliations'])})")
-    click.echo(f"failures : {st['failures']} = {st['tampered']} tampered"
-               f" + {len(st['orphan_audits_unreconciled'])} unreconciled orphans + unreconciled")
-    click.echo(f"contract : {'PASS — chain intact' if st['contract_holds'] else 'FAIL — the chain has a break'}")
+    click.echo(
+        f"orphans  : {len(st['orphan_audits_unreconciled'])} unreconciled"
+        f" + {len(st['orphan_audits_reconciled'])} reconciled (admitted, hash kept)"
+    )
+    if st["stale_reconciliations"]:
+        click.echo(
+            f"           ({len(st['stale_reconciliations'])} stale reconciliation(s) — "
+            f"the file is back: {', '.join(st['stale_reconciliations'])})"
+        )
+    click.echo(
+        f"failures : {st['failures']} = {st['tampered']} tampered"
+        f" + {len(st['orphan_audits_unreconciled'])} unreconciled orphans "
+        f"+ unreconciled"
+    )
+    contract = (
+        "PASS — chain intact"
+        if st["contract_holds"]
+        else "FAIL — the chain has a break"
+    )
+    click.echo(f"contract : {contract}")
 
 
 @idle_group.command("garden")
@@ -554,36 +710,46 @@ def idle_garden():
     owner) and holds colour for 1500 steps.
     """
     from openjarvis.sovereign.idle import garden_diagnosis, garden_orders_prose
+
     g = garden_diagnosis()
     if not g.get("measured"):
         click.echo(f"[!] not measured: {g.get('reason')}")
     else:
-        click.echo(f"step {g.get('step')} (cells {g.get('cells')})"
-                   f"  drift={g.get('drift')}  threshold={g.get('drift_threshold')}")
+        click.echo(
+            f"step {g.get('step')} (cells {g.get('cells')})"
+            f"  drift={g.get('drift')}  threshold={g.get('drift_threshold')}"
+        )
         # Set 35b: this line interpolated the raw value, and at a mean drift of
         # exactly 0 the value is None — measured on the live garden as
         # "drift is None orders of magnitude below the rule". The sentence now
         # comes from the one writer of the reason.
-        click.echo(garden_orders_prose(g)
-                   + f"  keime={g.get('keime')}  spread={g.get('spread')}")
-        click.echo(f"born_converged={g.get('born_converged')}"
-                   f"  converged_at={g.get('converged_at')}  flat_at={g.get('flat_at')}")
-        click.echo(f"can evolve: {g.get('can_evolve')}"
-                   f"   ← Mittel-Drift; irreführend")
+        click.echo(
+            garden_orders_prose(g)
+            + f"  keime={g.get('keime')}  spread={g.get('spread')}"
+        )
+        click.echo(
+            f"born_converged={g.get('born_converged')}"
+            f"  converged_at={g.get('converged_at')}  flat_at={g.get('flat_at')}"
+        )
+        click.echo(f"can evolve: {g.get('can_evolve')}   ← Mittel-Drift; irreführend")
         if g.get("convergence_disputed"):
             click.echo(
                 f"  🌱 WIDERSPRUCH, beide Arme wahr: gewachsen ab Schritt "
                 f"{g.get('grew_at')}, +{g.get('new_clusters')} Cluster "
                 f"({g.get('cluster_start')} -> {g.get('cluster')}), "
-                f"born_converged={g.get('born_converged')}")
+                f"born_converged={g.get('born_converged')}"
+            )
             click.echo(
                 "  Der Mittelarm ist nein, der Clusterarm ja. Ein Mittel ist "
-                "keine Zahl: Fortpflanzung braucht 11 Saaten gleichzeitig.")
+                "keine Zahl: Fortpflanzung braucht 11 Saaten gleichzeitig."
+            )
         else:
             click.echo(
-                f"  gewachsen: {g.get('grew')} "
-                f"(+{g.get('new_clusters')} Cluster)")
-        click.echo(f"frame: {g.get('frame_bytes')} bytes, one fixed path, overwritten in place")
+                f"  gewachsen: {g.get('grew')} (+{g.get('new_clusters')} Cluster)"
+            )
+        click.echo(
+            f"frame: {g.get('frame_bytes')} bytes, one fixed path, overwritten in place"
+        )
     click.echo("")
     click.echo("what limits it — locations in ALF/Colorverse, read not retyped:")
     for rule in g.get("rule", ()):
@@ -603,13 +769,16 @@ def idle_reconcile(stamp, reason):
     from openjarvis.sovereign.daily import ledger_dir as _ld
     from openjarvis.sovereign.idle import reconcile_orphan
     from openjarvis.sovereign.logger import InteractionLogger
+
     text = " ".join(reason).strip()
     entry = reconcile_orphan(stamp, text, InteractionLogger(_ld()), _ld())
     click.echo(f"[i] reconciled unit={entry['stamp']} sha={entry['sha']}")
     click.echo(f"    reason        : {entry['reason']}")
-    click.echo(f"    units dir     : {entry['units_dir']} (present: {entry['dir_present']})")
-    click.echo(f"    the audit and the file are both untouched.")
-    click.echo(f"    run `idle verify` to see the contract.")
+    click.echo(
+        f"    units dir     : {entry['units_dir']} (present: {entry['dir_present']})"
+    )
+    click.echo("    the audit and the file are both untouched.")
+    click.echo("    run `idle verify` to see the contract.")
 
 
 @idle_group.command("stop")
@@ -617,7 +786,9 @@ def idle_stop():
     """Stop the idle-operator daemon gracefully."""
     import signal
     import time
+
     from openjarvis.sovereign.idle import is_alive, read_pid, remove_pidfile
+
     pid = read_pid()
     if not pid or not is_alive(pid):
         click.echo("[i] not running")
@@ -641,6 +812,7 @@ def idle_stop():
 # would be a seventh judge, and set 29 measured that a different model never is
 # one.
 
+
 @main.group("session")
 def session_group():
     """The working session: a team that stays until the project is finished."""
@@ -649,20 +821,36 @@ def session_group():
 @session_group.command("start")
 @click.argument("topic")
 @click.option("--goal", required=True, help="The aim, in your words. Mandatory.")
-@click.option("--until", "stop_when", default="",
-              type=click.Choice(list(SESSION_CRITERIA), case_sensitive=True),
-              help="How it ends. A word outside this list is refused at the door.")
-@click.option("--ceiling", default=DEFAULT_CEILING, show_default=True, type=int,
-              help="Hard ceiling in MODEL CALLS. Reaching it is not success.")
+@click.option(
+    "--until",
+    "stop_when",
+    default="",
+    type=click.Choice(list(SESSION_CRITERIA), case_sensitive=True),
+    help="How it ends. A word outside this list is refused at the door.",
+)
+@click.option(
+    "--ceiling",
+    default=DEFAULT_CEILING,
+    show_default=True,
+    type=int,
+    help="Hard ceiling in MODEL CALLS. Reaching it is not success.",
+)
 @click.option("--model", default=None, help="One model for all three voices.")
-@click.option("--voice", "voices", multiple=True, metavar="NAME=MODEL",
-              help="A model for one voice, repeatable. e.g. --voice Urasil_light=qwen3.5:9b")
-@click.option("--no-start", is_flag=True,
-              help="Create the record but do not start the team.")
+@click.option(
+    "--voice",
+    "voices",
+    multiple=True,
+    metavar="NAME=MODEL",
+    help="A model for one voice, repeatable. e.g. --voice Urasil_light=qwen3.5:9b",
+)
+@click.option(
+    "--no-start", is_flag=True, help="Create the record but do not start the team."
+)
 def session_start(topic, goal, stop_when, ceiling, model, voices, no_start):
     """Start a session. The topic and the goal are judged before anything exists."""
+    from openjarvis.sovereign.daily import default_model
+    from openjarvis.sovereign.daily import ledger_dir as _ld
     from openjarvis.sovereign.session import create, refused_reason, spawn
-    from openjarvis.sovereign.daily import ledger_dir as _ld, default_model
 
     models = {}
     for pair in voices:
@@ -679,8 +867,10 @@ def session_start(topic, goal, stop_when, ceiling, model, voices, no_start):
     for label, text in (("topic", topic), ("goal", goal)):
         v = link.govern(text)
         if v["verdict"] == "zurueckhalten":
-            click.echo(f"[!] the {label} was held — risk={v['risk']} "
-                       f"alignment={v['alignment']}, verdict {v['verdict']}")
+            click.echo(
+                f"[!] the {label} was held — risk={v['risk']} "
+                f"alignment={v['alignment']}, verdict {v['verdict']}"
+            )
             # `missing` is a LIST (link._missing returns one). Printing the dict
             # showed a Python repr — brackets, quotes, the lot — which is a
             # rendering bug in this command, not in the sentence. The sentence is
@@ -695,13 +885,25 @@ def session_start(topic, goal, stop_when, ceiling, model, voices, no_start):
             click.echo("    nothing was created, and no engine time was spent.")
             raise SystemExit(1)
 
-    state = create(_ld(), topic, goal, stop_when, ceiling=ceiling,
-                   model=model or default_model(), models=models or None)
+    state = create(
+        _ld(),
+        topic,
+        goal,
+        stop_when,
+        ceiling=ceiling,
+        model=model or default_model(),
+        models=models or None,
+    )
     pid = None if no_start else spawn(_ld(), state["id"])
     click.echo(f"session {state['id']}  until {stop_when}  ceiling {ceiling} calls")
-    for voice, m in state["models"].items():
-        click.echo(f"    {voice:14s} {m}")
-    click.echo(f"    running: {'yes (pid ' + str(pid) + ')' if pid else 'no — the record exists, the team does not run'}")
+    for voice_name, m in state["models"].items():
+        click.echo(f"    {voice_name:14s} {m}")
+    running = (
+        "yes (pid " + str(pid) + ")"
+        if pid
+        else "no — the record exists, the team does not run"
+    )
+    click.echo(f"    running: {running}")
     click.echo(f"    say to it  : bianca-sovereign session say {state['id']} '…'")
     click.echo(f"    stop it    : bianca-sovereign session stop {state['id']} 'reason'")
 
@@ -711,6 +913,7 @@ def session_list():
     """Every session, under its topic."""
     from openjarvis.sovereign.daily import ledger_dir as _ld
     from openjarvis.sovereign.session import list_sessions
+
     out = list_sessions(_ld())
     if not out["sessions"]:
         click.echo("[i] no sessions yet.")
@@ -718,10 +921,12 @@ def session_list():
     for topic, rows in out["by_topic"].items():
         click.echo(f"  {topic}")
         for row in rows:
-            click.echo(f"    {row['id']}  {row['status']:16} "
-                       f"{row['calls']}/{row['ceiling']} calls"
-                       + ("  [at ceiling]" if row["at_ceiling"] else "")
-                       + (f"  (pid {row['running']})" if row["running"] else ""))
+            click.echo(
+                f"    {row['id']}  {row['status']:16} "
+                f"{row['calls']}/{row['ceiling']} calls"
+                + ("  [at ceiling]" if row["at_ceiling"] else "")
+                + (f"  (pid {row['running']})" if row["running"] else "")
+            )
     click.echo(f"  {len(out['sessions'])} sessions under {out['topics']} topics")
 
 
@@ -731,6 +936,7 @@ def session_show(session_id):
     """One session: its state, its turns with evidence, and what it has decided."""
     from openjarvis.sovereign.daily import ledger_dir as _ld
     from openjarvis.sovereign.session import read_session
+
     out = read_session(_ld(), session_id)
     if out is None:
         click.echo(f"[!] no such session: {session_id}")
@@ -739,20 +945,32 @@ def session_show(session_id):
     click.echo(f"{st['id']}  [{st['status']}]  until {st['stop_when']}")
     click.echo(f"  topic     : {st['topic']}")
     click.echo(f"  goal      : {st['goal']}")
-    click.echo(f"  calls     : {mem['calls']}/{st['ceiling']}"
-               + ("  AT CEILING — the goal was not met" if mem['calls'] >= st['ceiling'] else ""))
+    click.echo(
+        f"  calls     : {mem['calls']}/{st['ceiling']}"
+        + (
+            "  AT CEILING — the goal was not met"
+            if mem["calls"] >= st["ceiling"]
+            else ""
+        )
+    )
     if st.get("closed_because"):
         click.echo(f"  closed    : {st['closed_because']}  (by {st.get('closed_by')})")
-    for voice, verdicts in mem["per_voice_verdicts"].items():
-        carried = ", ".join(mem["gold_carried"].get(voice, []))
-        click.echo(f"  {voice:14s} {' '.join(verdicts)}"
-                   + (f"  carried {carried}" if carried else ""))
+    for voice_name, verdicts in mem["per_voice_verdicts"].items():
+        carried = ", ".join(mem["gold_carried"].get(voice_name, []))
+        click.echo(
+            f"  {voice_name:14s} {' '.join(verdicts)}"
+            + (f"  carried {carried}" if carried else "")
+        )
     if mem["owner_turns"]:
-        click.echo(f"  owner     : {mem['owner_turns']} turn(s), "
-                   f"{mem['held_owner_turns']} held")
+        click.echo(
+            f"  owner     : {mem['owner_turns']} turn(s), "
+            f"{mem['held_owner_turns']} held"
+        )
     for p in out["proposals"]:
-        click.echo(f"  proposal  : round {p.get('round')} "
-                   f"{'[closed by owner]' if p.get('closed') else '[open]'}")
+        click.echo(
+            f"  proposal  : round {p.get('round')} "
+            f"{'[closed by owner]' if p.get('closed') else '[open]'}"
+        )
         click.echo(f"              {p.get('trigger')}")
     if out["inbox"]:
         click.echo(f"  inbox     : {out['inbox']} waiting")
@@ -767,6 +985,7 @@ def session_say(session_id, text):
     """Speak into a running session. Judged like everything else — no exemption."""
     from openjarvis.sovereign.daily import ledger_dir as _ld
     from openjarvis.sovereign.session import is_running, read_state, say, spawn
+
     raw = " ".join(text).strip()
     st = read_state(_ld(), session_id)
     if st is None:
@@ -784,12 +1003,20 @@ def session_say(session_id, text):
     say(_ld(), session_id, raw)
     resumed = ""
     if not is_running(session_id) and st.get("status") in (
-            "new", "running", "awaiting_owner", "ceiling_reached"):
+        "new",
+        "running",
+        "awaiting_owner",
+        "ceiling_reached",
+    ):
         pid = spawn(_ld(), session_id)
         resumed = f"  the team was started again (pid {pid})" if pid else ""
-    click.echo(f"[i] queued for {session_id} (verdict {v['verdict']}, "
-               f"gold {','.join(v.get('gold_hits') or []) or '—'})")
-    click.echo("    the team reads it in the next round it takes — this is not an answer.")
+    click.echo(
+        f"[i] queued for {session_id} (verdict {v['verdict']}, "
+        f"gold {','.join(v.get('gold_hits') or []) or '—'})"
+    )
+    click.echo(
+        "    the team reads it in the next round it takes — this is not an answer."
+    )
     if resumed:
         click.echo(resumed)
 
@@ -799,8 +1026,14 @@ def session_say(session_id, text):
 def session_accept(session_id):
     """Take the team's proposal. The only close that a person's word alone makes."""
     from openjarvis.sovereign.daily import ledger_dir as _ld
-    from openjarvis.sovereign.session import (append_proposal, close, is_running,
-                                              read_proposals, read_state)
+    from openjarvis.sovereign.session import (
+        append_proposal,
+        close,
+        is_running,
+        read_proposals,
+        read_state,
+    )
+
     st = read_state(_ld(), session_id)
     if st is None:
         click.echo(f"[!] no such session: {session_id}")
@@ -814,17 +1047,25 @@ def session_accept(session_id):
     pid = is_running(session_id)
     if pid:
         import signal
+
         try:
             os.kill(pid, signal.SIGTERM)
         except OSError:
             pid = None
-    out = close(_ld(), session_id, "complete",
-                f"the owner accepted the proposal of round {open_ones[-1].get('round')}",
-                by="owner")
-    append_proposal(_ld(), session_id, {**open_ones[-1], "closed": True,
-                                        "closed_by": "owner"})
+    out = close(
+        _ld(),
+        session_id,
+        "complete",
+        f"the owner accepted the proposal of round {open_ones[-1].get('round')}",
+        by="owner",
+    )
+    append_proposal(
+        _ld(), session_id, {**open_ones[-1], "closed": True, "closed_by": "owner"}
+    )
     click.echo(f"[i] {session_id} closed: {out['closed_because']}")
-    click.echo(f"    written by '{out['closed_by']}' — a process exit does not overwrite it.")
+    click.echo(
+        f"    written by '{out['closed_by']}' — a process exit does not overwrite it."
+    )
 
 
 @session_group.command("stop")
@@ -834,25 +1075,35 @@ def session_stop(session_id, reason):
     """Stop a session, and say why. The reason is kept in the record."""
     from openjarvis.sovereign.daily import ledger_dir as _ld
     from openjarvis.sovereign.session import halt
+
     text = " ".join(reason).strip() or "stopped by the owner"
     out = halt(session_id, text, _ld())
     if out.get("pending"):
         click.echo(f"[i] asked {session_id} to stop — the record is not final yet.")
         click.echo(f"    {out.get('stops_when')}")
-        click.echo(f"    until it is, `status` still reads {out.get('status')!r}. That is not a lie,")
+        click.echo(
+            f"    until it is, `status` still reads {out.get('status')!r}. "
+            f"That is not a lie,"
+        )
         click.echo("    it is the truth: nobody has written a close.")
     else:
         click.echo(f"[i] {session_id} stopped: {out.get('closed_because')}")
 
 
 @main.command()
-@click.option("--host", default="127.0.0.1", show_default=True,
-              help="Bind address — keep localhost for sovereignty.")
+@click.option(
+    "--host",
+    default="127.0.0.1",
+    show_default=True,
+    help="Bind address — keep localhost for sovereignty.",
+)
 @click.option("--port", default=8712, show_default=True, type=int)
 def serve(host, port):
     """Serve the governed API (local door for the Web UI and integrations)."""
     import uvicorn
+
     from openjarvis.sovereign.api import create_app
+
     app = create_app(ledger_dir=str(LEDGER_DIR))
     click.echo(f"Bianca governed API → http://{host}:{port}  (bound to {host})")
     uvicorn.run(app, host=host, port=port, log_level="warning")
@@ -866,16 +1117,24 @@ def _open_browser(url: str) -> None:
         return
     try:
         import subprocess
-        subprocess.Popen([os.environ.get("BIANCA_UI_BROWSER", "xdg-open"), url],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        subprocess.Popen(
+            [os.environ.get("BIANCA_UI_BROWSER", "xdg-open"), url],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         click.echo("(asked the default browser to open the face)")
     except Exception as exc:  # headless is fine — the URL is printed above
         click.echo(f"(could not open a browser: {type(exc).__name__})")
 
 
 @main.command()
-@click.option("--host", default="127.0.0.1", show_default=True,
-              help="Bind address — keep localhost for sovereignty.")
+@click.option(
+    "--host",
+    default="127.0.0.1",
+    show_default=True,
+    help="Bind address — keep localhost for sovereignty.",
+)
 @click.option("--port", default=8712, show_default=True, type=int)
 def ui(host, port):
     """Open the governed Web UI (the node's face) in the default browser."""
@@ -885,8 +1144,12 @@ def ui(host, port):
 
 
 @main.command()
-@click.option("--host", default="127.0.0.1", show_default=True,
-              help="Bind address — keep localhost for sovereignty.")
+@click.option(
+    "--host",
+    default="127.0.0.1",
+    show_default=True,
+    help="Bind address — keep localhost for sovereignty.",
+)
 @click.option("--port", default=8712, show_default=True, type=int)
 def spiel(host, port):
     """Open the adventure (Der Einzug): four figures, four real doors.
@@ -918,7 +1181,9 @@ def hub():
 def hub_manifest_cmd():
     """Print the node's public manifest as JSON (never fails)."""
     import json
+
     from openjarvis.sovereign import hub as hub_mod
+
     click.echo(json.dumps(hub_mod.manifest(), ensure_ascii=False, indent=2))
 
 
@@ -926,6 +1191,7 @@ def hub_manifest_cmd():
 def hub_public_cmd():
     """List the curated public surface (secrets hard-excluded)."""
     from openjarvis.sovereign import hub as hub_mod
+
     files = hub_mod.public_list()
     click.echo("public files:")
     for f in files:
@@ -938,18 +1204,25 @@ def hub_public_cmd():
 def hub_spores_cmd(limit):
     """List accepted spores, newest first — the node's curated ledger."""
     from openjarvis.sovereign import hub as hub_mod
+
     spores = hub_mod.list_spores(limit=limit)
     click.echo(f"spore ledger ({len(spores)} shown, newest first):")
     for s in spores:
-        click.echo(f"  {s['stamp']}  {s['verdict']:12s}  "
-                   f"{s['source'][:18]:18s}  {s['text'][:40]}")
+        click.echo(
+            f"  {s['stamp']}  {s['verdict']:12s}  "
+            f"{s['source'][:18]:18s}  {s['text'][:40]}"
+        )
     if not spores:
         click.echo("  (none yet — the first foreign spore has not arrived)")
 
 
 @hub.command("announce")
-@click.option("--host", default="127.0.0.1", show_default=True,
-              help="Bind address — keep localhost unless a peer needs you now.")
+@click.option(
+    "--host",
+    default="127.0.0.1",
+    show_default=True,
+    help="Bind address — keep localhost unless a peer needs you now.",
+)
 @click.option("--port", default=8712, show_default=True, type=int)
 def hub_announce_cmd(host, port):
     """Print the URL peers can reach — localhost by default. The node only
@@ -970,17 +1243,21 @@ def agent_ask(prompt, model, max_turns):
     """Run the governed tool-agent — the platform's own OrchestratorAgent
     with the before_tool_call governance hook (fail-closed)."""
     from openjarvis.sovereign.agent import governed_agent_ask
+
     query = " ".join(prompt)
     click.echo(f"── governed agent · {model} · max {max_turns} turns ──")
     try:
-        out = governed_agent_ask(query, model=model, max_turns=max_turns,
-                                 ledger_dir=LEDGER_DIR)
+        out = governed_agent_ask(
+            query, model=model, max_turns=max_turns, ledger_dir=LEDGER_DIR
+        )
     except Exception as exc:
         raise click.ClickException(str(exc))
     click.echo(out["content"].strip())
     click.echo("")
-    click.echo(f"── run · {out['turns']} turns · {len(out['tool_results'])} tool call(s) "
-               f"· {len(out['state'].denied)} denied ──")
+    click.echo(
+        f"── run · {out['turns']} turns · {len(out['tool_results'])} tool call(s) "
+        f"· {len(out['state'].denied)} denied ──"
+    )
     # Set 18: a tool judgement is a verdict, so it is read like one — the
     # stems that tripped it and the second eye travel with it. "denied" on
     # its own would be the outcome-without-evidence defect.
@@ -990,8 +1267,10 @@ def agent_ask(prompt, model, max_turns):
             flag = "⛔" if v.get("verdict") == "zurueckhalten" else "✓"
             stems = ", ".join(v.get("risk_hits") or []) or "—"
             eye = (v.get("oracle") or {}).get("vote", "—")
-            click.echo(f"  {flag} {check['tool']} → {v.get('verdict')}"
-                       f"  · stems: {stems}  · eye: {eye} (advisory)")
+            click.echo(
+                f"  {flag} {check['tool']} → {v.get('verdict')}"
+                f"  · stems: {stems}  · eye: {eye} (advisory)"
+            )
         else:  # pragma: no cover — a pre-set-18 state, kept readable
             click.echo(f"  ✓ {check['tool']} → {v}")
 

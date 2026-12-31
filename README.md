@@ -11,7 +11,7 @@ extension, evaluation harness) and adds a **sovereignty layer** in
 `src/openjarvis/sovereign/` — a door that says *no* and shows its reasons.
 
 - **Fork base**: commit `93c1f87`, 7 commits past the `v1.0.4` tag
-- **Version**: `1.0.4+bianca.93c1f87` (static, derived from installed distribution)
+- **Version**: `1.0.7+bianca.93c1f87` (static, derived from installed distribution)
 - **License**: Apache-2.0 (inherited from OpenJarvis)
 
 ## The sovereignty layer

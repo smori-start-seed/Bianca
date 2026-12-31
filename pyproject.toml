@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bianca"
-version = "1.0.7"
+version = "1.0.7+bianca.93c1f87"
 description = "Bianca — sovereign personal AI orchestrator (fork of OpenJarvis): modular AI assistant backend with composable intelligence primitives"
 readme = "README.md"
 # Upper bound: numpy 2.2.x (pinned transitively via datasets/pandas) ships no
@@ -252,6 +252,8 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
+"src/openjarvis/agents/claude_code_runner/index.mjs" = "_node_modules/claude_code_runner/index.mjs"
+"src/openjarvis/agents/claude_code_runner/package.json" = "_node_modules/claude_code_runner/package.json"
 "scripts/install" = "_install_scripts"
 "deploy/windows" = "_deploy/windows"
 

@@ -51,7 +51,6 @@ lexicon is **read** from :class:`ValueGovernor`, never re-typed here.
 from __future__ import annotations
 
 import json
-import os
 from typing import Any, Iterable, Mapping
 
 from openjarvis.sovereign import hub
@@ -69,16 +68,16 @@ from openjarvis.sovereign.link import ValueGovernor, default_link
 #: the literal did not have it). So the list below is consulted for the value of
 #: every field, and a name added here really does open the seam.
 CROSSABLE_REFUSAL: tuple[str, ...] = (
-    "kind",          # "refusal" — what this is
-    "seam",          # where it was held: a door name, never a payload
+    "kind",  # "refusal" — what this is
+    "seam",  # where it was held: a door name, never a payload
     "verdict",
     "risk",
     "alignment",
-    "held_count",    # how MANY words tripped it — a number is not an attack
-    "missing",       # the gap: the deflection, measured safe above
+    "held_count",  # how MANY words tripped it — a number is not an attack
+    "missing",  # the gap: the deflection, measured safe above
     "gold_hits",
-    "gold_source",   # provenance, so a stranger can weigh the claim
-    "eye",           # the second eye, advisory as everywhere else
+    "gold_source",  # provenance, so a stranger can weigh the claim
+    "eye",  # the second eye, advisory as everywhere else
 )
 
 #: Where each carried field is READ FROM on the shield's own record, for the
@@ -87,7 +86,7 @@ CROSSABLE_REFUSAL: tuple[str, ...] = (
 #: rather than quietly doing nothing, which is what the first version of this
 #: module got wrong.
 FROM_THE_REFUSAL: dict[str, str] = {
-    "seam": "where",   # the shield calls the door `where`; the net reads `seam`
+    "seam": "where",  # the shield calls the door `where`; the net reads `seam`
 }
 
 #: Fields that must NEVER appear, named explicitly so their absence is a
@@ -163,9 +162,12 @@ def _mood_spore(cycle: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def carry(payload: dict[str, Any], kind: str = "snake",
-          source: str = "urasil",
-          ledger_dir: str | None = None) -> tuple[int, dict[str, Any]]:
+def carry(
+    payload: dict[str, Any],
+    kind: str = "snake",
+    source: str = "urasil",
+    ledger_dir: str | None = None,
+) -> tuple[int, dict[str, Any]]:
     """The one writer. Both callers come through here; there is no second way.
 
     Three steps, and the order is the point:
@@ -189,8 +191,9 @@ def carry(payload: dict[str, Any], kind: str = "snake",
             "held_count": len(found),
             "kind": kind,
         }
-    status, body = hub.accept_spore(text, source=source, kind=kind,
-                                    ledger_dir=ledger_dir)
+    status, body = hub.accept_spore(
+        text, source=source, kind=kind, ledger_dir=ledger_dir
+    )
     return status, {"carried": status == 200, "status": status, "receipt": body}
 
 
@@ -207,13 +210,15 @@ def _already_crossed(payload: dict[str, Any]) -> bool:
     return any(row.get("text") == text for row in crossings())
 
 
-def carry_once(payload: dict[str, Any], kind: str = "snake",
-               source: str = "urasil",
-               ledger_dir: str | None = None) -> tuple[int, dict[str, Any]]:
+def carry_once(
+    payload: dict[str, Any],
+    kind: str = "snake",
+    source: str = "urasil",
+    ledger_dir: str | None = None,
+) -> tuple[int, dict[str, Any]]:
     """Carry it, unless it is already in the net. The common entry point."""
     if _already_crossed(payload):
-        return 200, {"carried": False, "status": 200, "already": True,
-                     "kind": kind}
+        return 200, {"carried": False, "status": 200, "already": True, "kind": kind}
     return carry(payload, kind=kind, source=source, ledger_dir=ledger_dir)
 
 
@@ -248,8 +253,10 @@ def carry_once(payload: dict[str, Any], kind: str = "snake",
 CHAIN_STEP_FIELDS: tuple[str, ...] = ("does", "checks")
 
 #: Refused at the description seam, in the same shape as every other local stop.
-CHAIN_UNBOUNDED = ("a chain without a checkable completion is not a chain, "
-                   "it is a loop travelling the net as a shape")
+CHAIN_UNBOUNDED = (
+    "a chain without a checkable completion is not a chain, "
+    "it is a loop travelling the net as a shape"
+)
 
 
 def chain_description(
@@ -293,23 +300,29 @@ def chain_description(
         "stop_when": reason,
         "executable": False,
         "why_not": "a description crosses; execution is the owner's decision, "
-                   "argued from a threat model",
+        "argued from a threat model",
     }
     return carry(payload, kind="chain", source=source, ledger_dir=ledger_dir)
 
 
-def carry_refusal(refusal: dict[str, Any], ledger_dir: str | None = None
-                  ) -> tuple[int, dict[str, Any]]:
+def carry_refusal(
+    refusal: dict[str, Any], ledger_dir: str | None = None
+) -> tuple[int, dict[str, Any]]:
     """Caller 1 — the shield's half: the shape of a refusal, never its words."""
-    return carry_once(_refusal_spore(refusal), kind="refusal", source="urasil",
-                      ledger_dir=ledger_dir)
+    return carry_once(
+        _refusal_spore(refusal), kind="refusal", source="urasil", ledger_dir=ledger_dir
+    )
 
 
 def carry_cycle(ledger_dir: str | None = None) -> tuple[int, dict[str, Any]]:
     """Caller 2 — the cycle's half: the inner world's mood, as it stands."""
     ctx = default_link().prepare()
-    return carry_once(_mood_spore(ctx.get("cycle_state") or {}), kind="cycle",
-                      source="urasil", ledger_dir=ledger_dir)
+    return carry_once(
+        _mood_spore(ctx.get("cycle_state") or {}),
+        kind="cycle",
+        source="urasil",
+        ledger_dir=ledger_dir,
+    )
 
 
 def carry_all(ledger_dir: str | None = None) -> dict[str, Any]:
@@ -397,8 +410,8 @@ def snake_state() -> dict[str, Any]:
         "at": _dt.datetime.now().isoformat(timespec="seconds"),
         "words_withheld": list(WITHHELD),
         "not_carried": "the request text and the stem names — a count crosses, "
-                       "a name does not. the lexicon is not published by this "
-                       "node, and this seam is why.",
+        "a name does not. the lexicon is not published by this "
+        "node, and this seam is why.",
         "guard": "allowlist, then proven against the governor's own stems, "
-                 "then the net's own door",
+        "then the net's own door",
     }

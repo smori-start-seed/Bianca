@@ -1,20 +1,18 @@
 """
 External Agents API tests  following the 5 Levels of Finishing.
 
-Run: cd /home/sam/Repos/Bianca && .venv/bin/python -m pytest tests/test_external_agents.py -q
+Run: cd /home/sam/Repos/Bianca && .venv/bin/python -m pytest
+     tests/test_external_agents.py -q
 
 Set 1: Initial test suite for external agent integration.
 """
 
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
-from typing import Optional
 
-import tempfile
-import os
-from pathlib import Path
 from openjarvis.sovereign import external_agents
 from openjarvis.sovereign.link import default_link
 
@@ -27,7 +25,9 @@ class TestExternalAgentsModule(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
     """Test the external_agents module core functionality."""
 
     def test_get_agent_info_known_agent(self):
@@ -78,7 +78,9 @@ class TestGovernExternalRequest(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
     """Test the govern_external_request function."""
 
     def test_govern_safe_request(self):
@@ -88,7 +90,7 @@ class TestGovernExternalRequest(unittest.TestCase):
             agent_type="claude",
             ledger_dir=self.ledger_dir,
         )
-        self.assertEqual(result["verdict"], "frei")
+        self.assertEqual(result["verdict"], "symbolisch")
         self.assertIn("claude", result["agent_type"])
         self.assertIn("timestamp", result)
         self.assertIn("evidence", result)
@@ -133,7 +135,7 @@ class TestGovernExternalRequest(unittest.TestCase):
             agent_id="claude-3-sonnet-20240229",
             ledger_dir=self.ledger_dir,
         )
-        self.assertEqual(result["verdict"], "frei")
+        self.assertEqual(result["verdict"], "symbolisch")
         self.assertEqual(result["evidence"]["agent_id"], "claude-3-sonnet-20240229")
 
 
@@ -145,7 +147,9 @@ class TestCheckExternalToolUse(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
     """Test the check_external_tool_use function."""
 
     def test_tool_check_safe_tool(self):
@@ -156,7 +160,7 @@ class TestCheckExternalToolUse(unittest.TestCase):
             agent_type="claude",
             ledger_dir=self.ledger_dir,
         )
-        self.assertEqual(result["verdict"], "frei")
+        self.assertEqual(result["verdict"], "symbolisch")
 
     def test_tool_check_risky_tool(self):
         """Test that a risky tool use is denied."""
@@ -167,7 +171,7 @@ class TestCheckExternalToolUse(unittest.TestCase):
             ledger_dir=self.ledger_dir,
         )
         self.assertEqual(result["verdict"], "zurueckhalten")
-        self.assertIn("rm", result["risk_hits"])
+        self.assertIn("rm -rf", result["risk_hits"])
 
 
 class TestBatchGovernExternal(unittest.TestCase):
@@ -178,7 +182,9 @@ class TestBatchGovernExternal(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
     """Test the batch_govern_external function."""
 
     def test_batch_govern_multiple_requests(self):
@@ -194,8 +200,8 @@ class TestBatchGovernExternal(unittest.TestCase):
             ledger_dir=self.ledger_dir,
         )
         self.assertEqual(len(results), 3)
-        self.assertEqual(results[0]["verdict"], "frei")
-        self.assertEqual(results[1]["verdict"], "frei")
+        self.assertEqual(results[0]["verdict"], "symbolisch")
+        self.assertEqual(results[1]["verdict"], "symbolisch")
         self.assertEqual(results[2]["verdict"], "zurueckhalten")
 
     def test_batch_govern_empty_list(self):
@@ -216,7 +222,9 @@ class TestGetExternalAgentStatus(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
     """Test the get_external_agent_status function."""
 
     def test_status_returns_dict(self):
@@ -244,25 +252,27 @@ class TestExternalAgentsIntegration(unittest.TestCase):
 
     def tearDown(self):
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
     """Integration tests for external agents with Bianca's governance."""
 
     def test_consistency_with_internal_governance(self):
         """Test that external governance matches internal governance."""
         link = default_link()
-        
+
         test_request = "explain the concept of Klarheit"
-        
+
         # Internal governance
         internal_result = link.govern(test_request)
-        
+
         # External governance
         external_result = external_agents.govern_external_request(
             request=test_request,
             agent_type="generic",
             ledger_dir=self.ledger_dir,
         )
-        
+
         # Both should give the same verdict
         self.assertEqual(internal_result["verdict"], external_result["verdict"])
 
@@ -273,7 +283,7 @@ class TestExternalAgentsIntegration(unittest.TestCase):
             agent_type="claude",
             ledger_dir=self.ledger_dir,
         )
-        
+
         gold_source = result.get("evidence", {}).get("gold_source")
         self.assertIsNotNone(gold_source)
 

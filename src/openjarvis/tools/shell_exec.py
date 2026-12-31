@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -13,6 +14,7 @@ from openjarvis.tools._stubs import BaseTool, ToolSpec
 
 # Maximum output size per stream (100 KB)
 _MAX_OUTPUT_BYTES = 102_400
+_RUST_RESULT_PREFIX = "__OPENJARVIS_SHELL_RESULT__"
 
 # Maximum allowed timeout (seconds)
 _MAX_TIMEOUT = 300
@@ -151,7 +153,20 @@ class ShellExecTool(BaseTool):
             from openjarvis._rust_bridge import get_rust_module
 
             _rust = get_rust_module()
-            output = _rust.ShellExecTool().execute(command, working_dir)
+            output = _rust.ShellExecTool().execute(command, working_dir, timeout, env)
+            if isinstance(output, str) and output.startswith(_RUST_RESULT_PREFIX):
+                payload = json.loads(output[len(_RUST_RESULT_PREFIX) :])
+                metadata = payload.get("metadata") or {}
+                return ToolResult(
+                    tool_name="shell_exec",
+                    content=payload.get("content") or "(no output)",
+                    success=payload["success"],
+                    metadata={
+                        "returncode": metadata.get("returncode", -1),
+                        "timeout_used": metadata.get("timeout_used", timeout),
+                        "working_dir": working_dir,
+                    },
+                )
             return ToolResult(
                 tool_name="shell_exec",
                 content=output or "(no output)",

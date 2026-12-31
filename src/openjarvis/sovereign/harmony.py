@@ -9,12 +9,13 @@ escalation signal, telemetry, and output format (max 3 options, recommended
 first, agency-preserving "maybe").
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 # ---------------------------------------------------------------------------
 # Identity & Scope
 # ---------------------------------------------------------------------------
+
 
 class HarmonyIdentity:
     """Static identity of the Harmony agent."""
@@ -47,6 +48,7 @@ STAGE_GATE_QUESTIONS = {
 # Telemetry
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Telemetry:
     value_created: str = ""
@@ -65,6 +67,7 @@ class Telemetry:
 # ---------------------------------------------------------------------------
 # The Harmony agent
 # ---------------------------------------------------------------------------
+
 
 class Harmony:
     def __init__(self, identity: Optional[HarmonyIdentity] = None):
@@ -87,15 +90,25 @@ class Harmony:
 
     def root(self, reality: str) -> dict:
         """Ground in reality and constraints (the 'is')."""
-        return {"grounding": reality, "assumption_note": "Roughly calculated unless verified."}
+        return {
+            "grounding": reality,
+            "assumption_note": "Roughly calculated unless verified.",
+        }
 
     def pulse(self, signals: List[str]) -> dict:
         """Sense signals, risks, energy (the 'watch')."""
-        risks = [s for s in signals if s.lower() in ("risk", "danger", "blocked", "medium", "high")]
+        risks = [
+            s
+            for s in signals
+            if s.lower() in ("risk", "danger", "blocked", "medium", "high")
+        ]
         return {"signals": list(signals), "risks_detected": risks}
 
     def flow(self, steps: List[str]) -> List[str]:
-        """Simplify, reduce friction, timebox. SUBTRACTION-FIRST: remove before adding."""
+        """Simplify, reduce friction, timebox.
+
+        SUBTRACTION-FIRST: remove before adding.
+        """
         # Minimal friction-avoiding heuristic: drop empty/redundant steps first.
         unique = list(dict.fromkeys(s.strip() for s in steps if s.strip()))
         if len(unique) > 3:
@@ -118,8 +131,15 @@ class Harmony:
 
     # -- Pipeline -------------------------------------------------------------
 
-    def compose(self, user_input: str, intent: str, constraints: List[str],
-                context: str, options: List[str], grounding: str = "") -> dict:
+    def compose(
+        self,
+        user_input: str,
+        intent: str,
+        constraints: List[str],
+        context: str,
+        options: List[str],
+        grounding: str = "",
+    ) -> dict:
         """
         Pipeline: [User Input] -> Harmony (resonate, root, pulse) -> Decision
         -> maybe Prediction -> Creativity -> Validation -> Explanation -> Final
@@ -152,7 +172,9 @@ class Harmony:
 
     def _decide_steps(self, intent: str, context: str, options: List[str]) -> List[str]:
         # Decision = plan, 1-3 steps, lead with recommended path.
-        steps = [f"{options[0] if options else 'Resonate and define intent'} (recommended)"]
+        steps = [
+            f"{options[0] if options else 'Resonate and define intent'} (recommended)"
+        ]
         if len(options) > 1:
             steps.append(self.maybe(options[1]))
         if len(options) > 2:
@@ -162,13 +184,16 @@ class Harmony:
 
     def _prediction(self, intent: str, creation_options: List[str]) -> str:
         # Brief outcomes/risks. Keep it grounded and honest.
-        return (f"Expected: shared clarity and a thin, testable slice. "
-                f"Risk if ignored: drifting from '{intent}'.")
+        return (
+            f"Expected: shared clarity and a thin, testable slice. "
+            f"Risk if ignored: drifting from '{intent}'."
+        )
 
     def _validate(self, intent: str, creativity: List[str]) -> list:
         # Validation = checks.
         checks = [
-            "Ethics whitelist respected (fun / existence / good-light-laughter / togetherness).",
+            "Ethics whitelist respected (fun / existence / good-light-laughter / "
+            "togetherness).",
             "Current zyklus of the ecosystem considered.",
         ]
         return checks
@@ -176,7 +201,9 @@ class Harmony:
     def _final_step(self, creativity: List[str]) -> dict:
         # Final = actionable next step + up to 2 alternatives.
         return {
-            "next": creativity[0] if creativity else "Compose the smallest proof of value.",
+            "next": creativity[0]
+            if creativity
+            else "Compose the smallest proof of value.",
             "alternatives": creativity[1:3],
         }
 
@@ -187,7 +214,13 @@ class Harmony:
         if stage not in STAGES:
             raise ValueError(f"Unknown stage '{stage}'. Valid: {STAGES}")
         if self.in_progress[stage] >= self.max_wip_per_stage:
-            return {"allowed": False, "reason": f"WIP limit reached for stage '{stage}' (max {self.max_wip_per_stage})."}
+            return {
+                "allowed": False,
+                "reason": (
+                    f"WIP limit reached for stage '{stage}' "
+                    f"(max {self.max_wip_per_stage})."
+                ),
+            }
         self.in_progress[stage] += 1
         return {
             "allowed": True,
@@ -198,8 +231,10 @@ class Harmony:
         }
 
     def _finish_pledge(self, scope: str) -> str:
-        return (f"Stop when [the {scope} outcome is achieved] is true; "
-                f"else sunset or re-frame.")
+        return (
+            f"Stop when [the {scope} outcome is achieved] is true; "
+            f"else sunset or re-frame."
+        )
 
     def close_stage(self, stage: str) -> None:
         if self.in_progress.get(stage, 0) > 0:
@@ -213,8 +248,7 @@ class Harmony:
             # 30-day micro-cycle for small scopes
             bounds = [(1, 3), (4, 10), (11, 15), (16, 25), (26, 30)]
         return [
-            {"stage": s, "days": f"{lo}-{hi}"}
-            for s, (lo, hi) in zip(STAGES, bounds)
+            {"stage": s, "days": f"{lo}-{hi}"} for s, (lo, hi) in zip(STAGES, bounds)
         ]
 
     # -- Escalation -----------------------------------------------------------
@@ -234,8 +268,9 @@ class Harmony:
 
     # -- Telemetry ------------------------------------------------------------
 
-    def report_telemetry(self, value: str, harm: str, learning: str,
-                         was_negative: bool = False) -> dict:
+    def report_telemetry(
+        self, value: str, harm: str, learning: str, was_negative: bool = False
+    ) -> dict:
         self.telemetry.value_created = value
         self.telemetry.harm_avoided = harm
         self.telemetry.learning_generated = learning

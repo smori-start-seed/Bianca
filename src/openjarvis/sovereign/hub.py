@@ -28,9 +28,22 @@ GOLD_VALUES = ["klarheit", "integritaet", "resonanz", "tiefe", "harmonie"]
 # that name exists inside public/ — defense in depth under the one-writer
 # rule. Patterns use fnmatch against the basename.
 HARD_EXCLUDED = (
-    "config.toml", "secret", "secrets", "private", "ledger", "ledger.*",
-    "gold.txt", ".env", ".env.*", "*.key", "*.pem", "*.p12", "SOUL.md",
-    "id_*", "*_rsa", "*_ed25519",
+    "config.toml",
+    "secret",
+    "secrets",
+    "private",
+    "ledger",
+    "ledger.*",
+    "gold.txt",
+    ".env",
+    ".env.*",
+    "*.key",
+    "*.pem",
+    "*.p12",
+    "SOUL.md",
+    "id_*",
+    "*_rsa",
+    "*_ed25519",
 )
 
 
@@ -117,7 +130,8 @@ def public_list() -> list[str]:
     """Names served by the curated surface, secrets hard-excluded."""
     _ensure_dirs()
     return sorted(
-        p.name for p in public_dir().iterdir()
+        p.name
+        for p in public_dir().iterdir()
         if p.is_file() and not _is_excluded(p.name)
     )
 
@@ -177,8 +191,12 @@ def pulse(ledger_dir: str | None = None) -> dict:
     }
 
 
-def accept_spore(text: str, source: str = "<anonymous>", kind: str = "spore",
-                 ledger_dir: str | None = None) -> tuple[int, dict]:
+def accept_spore(
+    text: str,
+    source: str = "<anonymous>",
+    kind: str = "spore",
+    ledger_dir: str | None = None,
+) -> tuple[int, dict]:
     """Judge a foreign contribution on arrival; store it only if accepted.
 
     Fail-closed, exactly like the ask door: ``zurueckhalten`` → 403 with the
@@ -190,6 +208,7 @@ def accept_spore(text: str, source: str = "<anonymous>", kind: str = "spore",
     """
     from openjarvis.sovereign.link import default_link
     from openjarvis.sovereign.logger import InteractionLogger
+
     _ensure_dirs()
     where = Path(ledger_dir) if ledger_dir else daily.ledger_dir()
     log = InteractionLogger(str(where))
@@ -197,11 +216,15 @@ def accept_spore(text: str, source: str = "<anonymous>", kind: str = "spore",
     try:
         verdict = default_link().govern(text)
     except Exception as exc:  # hook failure = denial, fail-closed
-        log.log_event("SPORE_RECEIVED",
-                      f"evaluation failed, {kind} from {source} denied "
-                      f"({type(exc).__name__})", actor="hub")
-        return 503, {"error": "evaluation failed, spore denied",
-                     "detail": f"{type(exc).__name__}: {exc}"}
+        log.log_event(
+            "SPORE_RECEIVED",
+            f"evaluation failed, {kind} from {source} denied ({type(exc).__name__})",
+            actor="hub",
+        )
+        return 503, {
+            "error": "evaluation failed, spore denied",
+            "detail": f"{type(exc).__name__}: {exc}",
+        }
     v = verdict.get("verdict", "zurueckhalten")
     digest = _sha256(text)
     body = {
@@ -214,17 +237,25 @@ def accept_spore(text: str, source: str = "<anonymous>", kind: str = "spore",
         "oracle": verdict.get("oracle"),  # the second eye — advisory only
     }
     if v == "zurueckhalten":
-        log.log_event("SPORE_RECEIVED",
-                      f"denied {kind} from {source}: verdict {v}; "
-                      f"stems {','.join(body['risk_hits'])}; sha {digest} "
-                      f"eye={body['oracle'].get('vote') if body['oracle'] else '?'}",
-                      actor="hub")
-        return 403, {**body, "blocked": True,
-                     "detail": f"spore denied by the value governor ({v}). "
-                               "recorded, not stored."}
+        log.log_event(
+            "SPORE_RECEIVED",
+            f"denied {kind} from {source}: verdict {v}; "
+            f"stems {','.join(body['risk_hits'])}; sha {digest} "
+            f"eye={body['oracle'].get('vote') if body['oracle'] else '?'}",
+            actor="hub",
+        )
+        return 403, {
+            **body,
+            "blocked": True,
+            "detail": f"spore denied by the value governor ({v}). "
+            "recorded, not stored.",
+        }
     path = spores_dir() / f"spore_{stamp}_{digest}.json"
     receipt = {
-        "stamp": stamp, "kind": kind, "source": source, "text": text,
+        "stamp": stamp,
+        "kind": kind,
+        "source": source,
+        "text": text,
         # `verdict`, `risk`, `alignment`, `gold_hits` and `gold_source` below
         # are the gate's judgement OF THE DESCRIPTION — not of whatever the
         # contribution is about. Set 22 found the collision by carrying a
@@ -234,19 +265,21 @@ def accept_spore(text: str, source: str = "<anonymous>", kind: str = "spore",
         # be read two ways is a record that will be read the wrong way, so the
         # name of the subject is stated rather than left to be inferred.
         "judged": "this receipt's verdict/risk/alignment/gold_hits/gold_source "
-                  "are the ValueGovernor's judgement of the text below. They "
-                  "are not the contribution's own opinion of itself.",
+        "are the ValueGovernor's judgement of the text below. They "
+        "are not the contribution's own opinion of itself.",
         **body,
     }
-    path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2),
-                    encoding="utf-8")
-    log.log_event("SPORE_RECEIVED",
-                  f"stored {kind} from {source}: verdict {v}; {path.name} "
-                  f"eye={body['oracle'].get('vote') if body['oracle'] else '?'}",
-                  actor="hub")
+    path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
+    log.log_event(
+        "SPORE_RECEIVED",
+        f"stored {kind} from {source}: verdict {v}; {path.name} "
+        f"eye={body['oracle'].get('vote') if body['oracle'] else '?'}",
+        actor="hub",
+    )
     return 200, receipt
 
 
 def _sha256(text: str) -> str:
     import hashlib
+
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]

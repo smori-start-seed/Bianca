@@ -153,16 +153,28 @@ def _paths(ledger_dir: Path | str, session_id: str) -> dict[str, Path]:
 
 
 def pidfile_path(session_id: str) -> Path:
-    return Path(os.environ.get(
-        "BIANCA_SESSIONS_DIR",
-        str(Path.home() / ".openjarvis" / "bianca" / "sessions"),
-    )) / f"{_safe_id(session_id)}.pid"
+    return (
+        Path(
+            os.environ.get(
+                "BIANCA_SESSIONS_DIR",
+                str(Path.home() / ".openjarvis" / "bianca" / "sessions"),
+            )
+        )
+        / f"{_safe_id(session_id)}.pid"
+    )
 
 
 # ── state: one writer ───────────────────────────────────────────────────────
 
-def new_state(topic: str, goal: str, stop_when: str, ceiling: int,
-              model: str, models: Optional[Mapping[str, str]] = None) -> dict:
+
+def new_state(
+    topic: str,
+    goal: str,
+    stop_when: str,
+    ceiling: int,
+    model: str,
+    models: Optional[Mapping[str, str]] = None,
+) -> dict:
     return {
         "id": "",
         "topic": topic,
@@ -205,13 +217,16 @@ def write_state(ledger_dir: Path | str, state: Mapping[str, Any]) -> Path:
     p = _paths(ledger_dir, str(state["id"]))["state"]
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dict(state), ensure_ascii=False, indent=2) + "\n",
-                   encoding="utf-8")
+    tmp.write_text(
+        json.dumps(dict(state), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     os.replace(tmp, p)
     return p
 
 
-def patch_state(ledger_dir: Path | str, session_id: str, **changes: Any) -> Optional[dict]:
+def patch_state(
+    ledger_dir: Path | str, session_id: str, **changes: Any
+) -> Optional[dict]:
     """Change **only** the named fields, on a freshly read state.
 
     🚨 This function exists because of a defect this set measured, and the
@@ -248,7 +263,10 @@ def read_state(ledger_dir: Path | str, session_id: str) -> Optional[dict]:
 
 # ── turns: append-only, one writer ──────────────────────────────────────────
 
-def append_turn(ledger_dir: Path | str, session_id: str, turn: Mapping[str, Any]) -> Path:
+
+def append_turn(
+    ledger_dir: Path | str, session_id: str, turn: Mapping[str, Any]
+) -> Path:
     """Append one utterance **whole** — verdict, terms, gold source and eye.
 
     🚨 Why whole: measured on a real capture, a turn without its text is 337
@@ -322,8 +340,9 @@ def read_turns(ledger_dir: Path | str, session_id: str) -> list[dict]:
     return out
 
 
-def append_proposal(ledger_dir: Path | str, session_id: str,
-                    proposal: Mapping[str, Any]) -> Path:
+def append_proposal(
+    ledger_dir: Path | str, session_id: str, proposal: Mapping[str, Any]
+) -> Path:
     p = _paths(ledger_dir, session_id)["proposals"]
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as fh:
@@ -372,13 +391,13 @@ def read_proposals(ledger_dir: Path | str, session_id: str) -> list[dict]:
 
 # ── the inbox: where the owner drops in ──────────────────────────────────────
 
+
 def say(ledger_dir: Path | str, session_id: str, text: str) -> Path:
     """Leave one utterance for the running session. Append-only, no fsync games."""
     p = _paths(ledger_dir, session_id)["inbox"]
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps({"at": now(),
-                             "text": text}, ensure_ascii=False) + "\n")
+        fh.write(json.dumps({"at": now(), "text": text}, ensure_ascii=False) + "\n")
     return p
 
 
@@ -418,6 +437,7 @@ def consume_inbox(ledger_dir: Path | str, session_id: str) -> list[dict]:
 
 
 # ── the memory: a read model, never a file ──────────────────────────────────
+
 
 def session_memory(turns: list[Mapping[str, Any]]) -> dict:
     """What this session has **decided** — derived from the record, on every read.
@@ -460,7 +480,7 @@ def session_memory(turns: list[Mapping[str, Any]]) -> dict:
         counts[verdict] = counts.get(verdict, 0) + 1
         if t.get("model"):
             per_voice_models[voice] = str(t["model"])
-        for g in (t.get("gold_hits") or []):
+        for g in t.get("gold_hits") or []:
             gold_carried.setdefault(voice, [])
             if g not in gold_carried[voice]:
                 gold_carried[voice].append(str(g))
@@ -482,13 +502,17 @@ def session_memory(turns: list[Mapping[str, Any]]) -> dict:
         "owner_turns": owner_turns,
         "held_owner_turns": held_owner,
         "last": last_text,
-        "carries": ("verdicts, gold values carried, and the last sentence of each "
-                    "voice — not the transcript, which grows quadratically and "
-                    "would have a voice re-read ~100,000 characters of its own "
-                    "prose by round forty"),
-        "cannot_record": ("whether anything was understood — no instrument for that "
-                          "exists in this node, and a field claiming it would be a "
-                          "fiction in a file whose whole purpose is evidence"),
+        "carries": (
+            "verdicts, gold values carried, and the last sentence of each "
+            "voice — not the transcript, which grows quadratically and "
+            "would have a voice re-read ~100,000 characters of its own "
+            "prose by round forty"
+        ),
+        "cannot_record": (
+            "whether anything was understood — no instrument for that "
+            "exists in this node, and a field claiming it would be a "
+            "fiction in a file whose whole purpose is evidence"
+        ),
     }
 
 
@@ -507,6 +531,7 @@ def memory_brief(memory: Mapping[str, Any]) -> str:
 
 
 # ── the proposal: a condition on the verdicts, and the owner's decision ─────
+
 
 def all_voices_freeliest(turns: list[Mapping[str, Any]]) -> bool:
     """Did every voice hold a gold-aligned verdict in the **last** round?
@@ -537,6 +562,7 @@ def all_voices_freeliest(turns: list[Mapping[str, Any]]) -> bool:
 
 
 # ── the read side for both surfaces ─────────────────────────────────────────
+
 
 def is_running(session_id: str) -> Optional[int]:
     """The live pid, or ``None``.
@@ -602,40 +628,43 @@ def list_sessions(ledger_dir: Path | str, limit: int = 50) -> dict:
         # can change between them would let a single row say "running" and "not
         # running" at once — and that is not a race worth having in a list.
         live = is_running(str(state.get("id") or ""))
-        out.append({
-            "id": state.get("id"),
-            "topic": state.get("topic"),
-            "goal": state.get("goal"),
-            "stop_when": state.get("stop_when"),
-            "status": state.get("status"),
-            "started": state.get("started"),
-            "rounds": memory["rounds"],
-            "calls": memory["calls"],
-            "ceiling": state.get("ceiling"),
-            # the same derived count, compared to the plan — never a number that
-            # was kept beside the record and could drift from it
-            "at_ceiling": (memory["calls"] >= int(state.get("ceiling") or 0)),
-            "models": state.get("models"),
-            # 🚨 `running` is a BOOLEAN on every door, and the pid is its own
-            # field. The list used to put the pid here — `running: 323634` — while
-            # the detail door put `running: true` in the same field name, so one
-            # question had two answer types across two doors and neither screen
-            # could be written once. The pid is not a truthiness question and the
-            # liveness is not an identity; they are two fields now.
-            "running": bool(live),
-            "pid": live,
-            # 🚨 A stop that was asked for and never answered. This one IS
-            # reproducible: a process killed with SIGKILL (or one whose machine
-            # went away) leaves a `stop_requested` in `state.json` that no run
-            # ever acted on, and the list would say `new` / not running — which
-            # reads as a session that simply never began. A record in which a
-            # request was made and nothing came of it is a fact, and hiding it
-            # behind a clean `new` is the mirror with one half: the door
-            # answered "it closes at the next voice boundary" and the boundary
-            # never came. Surfaced rather than repaired silently — the run is
-            # dead, and nobody should have to guess whether it stopped or died.
-            "stop_asked_not_answered": bool(state.get("stop_requested")) and not live,
-        })
+        out.append(
+            {
+                "id": state.get("id"),
+                "topic": state.get("topic"),
+                "goal": state.get("goal"),
+                "stop_when": state.get("stop_when"),
+                "status": state.get("status"),
+                "started": state.get("started"),
+                "rounds": memory["rounds"],
+                "calls": memory["calls"],
+                "ceiling": state.get("ceiling"),
+                # the same derived count, compared to the plan — never a number that
+                # was kept beside the record and could drift from it
+                "at_ceiling": (memory["calls"] >= int(state.get("ceiling") or 0)),
+                "models": state.get("models"),
+                # 🚨 `running` is a BOOLEAN on every door, and the pid is its own
+                # field. The list used to put the pid here — `running: 323634` — while
+                # the detail door put `running: true` in the same field name, so one
+                # question had two answer types across two doors and neither screen
+                # could be written once. The pid is not a truthiness question and the
+                # liveness is not an identity; they are two fields now.
+                "running": bool(live),
+                "pid": live,
+                # 🚨 A stop that was asked for and never answered. This one IS
+                # reproducible: a process killed with SIGKILL (or one whose machine
+                # went away) leaves a `stop_requested` in `state.json` that no run
+                # ever acted on, and the list would say `new` / not running — which
+                # reads as a session that simply never began. A record in which a
+                # request was made and nothing came of it is a fact, and hiding it
+                # behind a clean `new` is the mirror with one half: the door
+                # answered "it closes at the next voice boundary" and the boundary
+                # never came. Surfaced rather than repaired silently — the run is
+                # dead, and nobody should have to guess whether it stopped or died.
+                "stop_asked_not_answered": bool(state.get("stop_requested"))
+                and not live,
+            }
+        )
         if len(out) >= cap:
             break
     by_topic: dict[str, list[dict]] = {}
@@ -645,6 +674,7 @@ def list_sessions(ledger_dir: Path | str, limit: int = 50) -> dict:
 
 
 # ── the seam: what may start a session ──────────────────────────────────────
+
 
 def refused_reason(topic: str, goal: str, stop_when: str) -> Optional[str]:
     """Why this session may not start, or ``None``.
@@ -658,33 +688,47 @@ def refused_reason(topic: str, goal: str, stop_when: str) -> Optional[str]:
     if not (topic or "").strip():
         return "no topic — a session is about something"
     if not (stop_when or "").strip():
-        return ("no completion criterion. A session without one is a run that "
-                "stops for reasons nobody wrote down. Choose: "
-                + ", ".join(SESSION_CRITERIA))
+        return (
+            "no completion criterion. A session without one is a run that "
+            "stops for reasons nobody wrote down. Choose: "
+            + ", ".join(SESSION_CRITERIA)
+        )
     if stop_when not in SESSION_CRITERIA:
-        return (f"'{stop_when}' is not a criterion this node can check. "
-                f"It closes a session on a word, not on a model deciding it is "
-                f"finished. Choose: {', '.join(SESSION_CRITERIA)}")
+        return (
+            f"'{stop_when}' is not a criterion this node can check. "
+            f"It closes a session on a word, not on a model deciding it is "
+            f"finished. Choose: {', '.join(SESSION_CRITERIA)}"
+        )
     if not (goal or "").strip():
         return "no goal — a team without an aim is three conversations in turn"
     return None
 
 
-def create(ledger_dir: Path | str, topic: str, goal: str, stop_when: str,
-           ceiling: int = DEFAULT_CEILING, model: str = "",
-           models: Optional[Mapping[str, str]] = None) -> dict:
+def create(
+    ledger_dir: Path | str,
+    topic: str,
+    goal: str,
+    stop_when: str,
+    ceiling: int = DEFAULT_CEILING,
+    model: str = "",
+    models: Optional[Mapping[str, str]] = None,
+) -> dict:
     """Create the session directory. The caller has already governed the words."""
     topic = (topic or "").strip()[:MAX_TOPIC]
     goal = (goal or "").strip()[:MAX_GOAL]
-    state = new_state(topic, goal, stop_when, ceiling,
-                      model or default_model(), models)
+    state = new_state(topic, goal, stop_when, ceiling, model or default_model(), models)
     state["id"] = new_id()
     write_state(ledger_dir, state)
     return state
 
 
-def close(ledger_dir: Path | str, session_id: str, status: str, because: str,
-          by: str = "process") -> dict:
+def close(
+    ledger_dir: Path | str,
+    session_id: str,
+    status: str,
+    because: str,
+    by: str = "process",
+) -> dict:
     """Close a session with **both** the status and the sentence, always together.
 
     ``ceiling_reached`` is not ``complete``, and the sentence says so: *the goal
@@ -732,6 +776,7 @@ def close(ledger_dir: Path | str, session_id: str, status: str, because: str,
 
 # ── the process ─────────────────────────────────────────────────────────────
 
+
 def criterion_met(ledger_dir: Path | str, state: Mapping[str, Any]) -> tuple[bool, str]:
     """Has the session's own criterion been met? ``(met, why)`` — why always.
 
@@ -748,13 +793,19 @@ def criterion_met(ledger_dir: Path | str, state: Mapping[str, Any]) -> tuple[boo
         except Exception as exc:  # noqa: BLE001 - the door must not die on it
             return False, f"the idle contract could not be read: {type(exc).__name__}"
         if v.get("contract_holds"):
-            return True, (f"idle contract holds: {v.get('verified')} verified, "
-                          f"{v.get('tampered')} tampered, "
-                          f"{len(v.get('orphan_audits_unreconciled') or [])} unreconciled orphans")
-        return False, (f"idle contract does not hold yet: {v.get('failures')} "
-                       f"failures, garden {v.get('garden', {}).get('can_evolve')}")
-    return False, ("the criterion is the owner's acceptance — this process cannot "
-                   "close its own session, only the owner can")
+            return True, (
+                f"idle contract holds: {v.get('verified')} verified, "
+                f"{v.get('tampered')} tampered, "
+                f"{len(v.get('orphan_audits_unreconciled') or [])} unreconciled orphans"
+            )
+        return False, (
+            f"idle contract does not hold yet: {v.get('failures')} "
+            f"failures, garden {v.get('garden', {}).get('can_evolve')}"
+        )
+    return False, (
+        "the criterion is the owner's acceptance — this process cannot "
+        "close its own session, only the owner can"
+    )
 
 
 #: Set by the stop handler below. **Module level, and read fresh at every check
@@ -847,9 +898,10 @@ def session_loop(
     # so a door knows whether a signal would be heard or merely fatal.
     patch_state(ledger_dir, session_id, ready=True, ready_at=now())
 
-    from openjarvis.core.types import Message, Role as _Role
-    from openjarvis.engine import get_engine
     from openjarvis.core.config import load_config
+    from openjarvis.core.types import Message
+    from openjarvis.core.types import Role as _Role
+    from openjarvis.engine import get_engine
     from openjarvis.sovereign.link import default_link
 
     state = read_state(ledger_dir, session_id)
@@ -858,8 +910,12 @@ def session_loop(
     if engine is None:
         resolved = get_engine(load_config(), "ollama", model=state.get("model"))
         if resolved is None:
-            close(ledger_dir, session_id, "engine_down",
-                  "no inference engine is available on this node")
+            close(
+                ledger_dir,
+                session_id,
+                "engine_down",
+                "no inference engine is available on this node",
+            )
             return 2
         engine = resolved[1]
     link = default_link()
@@ -878,6 +934,7 @@ def session_loop(
     engine_down: tuple = ()
     try:
         from openjarvis.engine import EngineConnectionError as _Down
+
         engine_down = (_Down,)
     except Exception:  # pragma: no cover - engine extras not installed
         engine_down = ()
@@ -894,8 +951,10 @@ def session_loop(
         """
         req = (read_state(ledger_dir, session_id) or {}).get("stop_requested")
         if isinstance(req, dict) and req.get("reason"):
-            return (f"the owner asked for it: {req['reason']} — honoured in round "
-                    f"{rnd}, at the next voice boundary")
+            return (
+                f"the owner asked for it: {req['reason']} — honoured in round "
+                f"{rnd}, at the next voice boundary"
+            )
         return f"stopped by a signal in round {rnd}"
 
     status, because = "stopped", "stopped by a signal before any round"
@@ -914,9 +973,13 @@ def session_loop(
         # end-of-run check stays as the second line of defence.
         fresh = read_state(ledger_dir, session_id) or {}
         if fresh.get("closed_by") not in (None, "process"):
-            status, because = "stopped", (
-                f"the owner closed this session ({fresh.get('closed_because')}) "
-                f"while the team was at work; the run ended without touching it")
+            status, because = (
+                "stopped",
+                (
+                    f"the owner closed this session ({fresh.get('closed_because')}) "
+                    f"while the team was at work; the run ended without touching it"
+                ),
+            )
             break
         state = fresh
         if STOP or state.get("stop_requested"):
@@ -935,18 +998,22 @@ def session_loop(
             if not raw:
                 continue
             ov = link.govern(raw)
-            append_turn(ledger_dir, session_id, {
-                "round": rnd,
-                "voice": OWNER,
-                "at": item.get("at") or now(),
-                "model": None,
-                "text": raw,
-                "verdict": ov["verdict"],
-                "risk_hits": ov.get("risk_hits") or [],
-                "gold_hits": ov.get("gold_hits") or [],
-                "gold_source": ov.get("gold_source"),
-                "oracle": ov.get("oracle"),
-            })
+            append_turn(
+                ledger_dir,
+                session_id,
+                {
+                    "round": rnd,
+                    "voice": OWNER,
+                    "at": item.get("at") or now(),
+                    "model": None,
+                    "text": raw,
+                    "verdict": ov["verdict"],
+                    "risk_hits": ov.get("risk_hits") or [],
+                    "gold_hits": ov.get("gold_hits") or [],
+                    "gold_source": ov.get("gold_source"),
+                    "oracle": ov.get("oracle"),
+                },
+            )
             # No counter here either: the owner's turn is a line in the record,
             # and the record is where counts come from. It also does not count
             # against the ceiling, which is measured in **model calls** — an
@@ -955,9 +1022,11 @@ def session_loop(
             if ov["verdict"] != "zurueckhalten":
                 owner_text = raw
             else:
-                owner_text = (f"{OWNER} said something this node holds "
-                              f"({', '.join(ov.get('risk_hits') or [])}) — recorded, "
-                              f"not answered")
+                owner_text = (
+                    f"{OWNER} said something this node holds "
+                    f"({', '.join(ov.get('risk_hits') or [])}) — recorded, "
+                    f"not answered"
+                )
 
         turns_now = read_turns(ledger_dir, session_id)
         memory = session_memory(turns_now)
@@ -996,26 +1065,46 @@ def session_loop(
                 f"voice."
             )
             messages = [mk(_Role.SYSTEM, system)]
-            messages.append(mk(_Role.USER, f"What has been decided so far: {memory_brief(memory)}"))
+            messages.append(
+                mk(_Role.USER, f"What has been decided so far: {memory_brief(memory)}")
+            )
             if owner_text:
                 messages.append(mk(_Role.USER, f"{OWNER} said: {owner_text}"))
             if memory.get("last", {}).get(name):
-                messages.append(mk(_Role.USER, f"Your last sentence: {memory['last'][name]}"))
+                messages.append(
+                    mk(_Role.USER, f"Your last sentence: {memory['last'][name]}")
+                )
             messages.append(mk(_Role.USER, "Your turn."))
             try:
                 result = engine.generate(
-                    messages, model=state["models"].get(name, state["model"]),
-                    temperature=0.85, max_tokens=WORDS_PER_TURN,
+                    messages,
+                    model=state["models"].get(name, state["model"]),
+                    temperature=0.85,
+                    max_tokens=WORDS_PER_TURN,
                 )
             except engine_down as exc:  # noqa: B902 - empty tuple when absent
-                append_turn(ledger_dir, session_id, {
-                    "round": rnd, "voice": name, "at": now(),
-                    "model": state["models"].get(name), "text": "",
-                    "verdict": "", "risk_hits": [], "gold_hits": [], "gold_source": None,
-                    "oracle": None, "stopped": f"{type(exc).__name__}: {exc}",
-                })
+                append_turn(
+                    ledger_dir,
+                    session_id,
+                    {
+                        "round": rnd,
+                        "voice": name,
+                        "at": now(),
+                        "model": state["models"].get(name),
+                        "text": "",
+                        "verdict": "",
+                        "risk_hits": [],
+                        "gold_hits": [],
+                        "gold_source": None,
+                        "oracle": None,
+                        "stopped": f"{type(exc).__name__}: {exc}",
+                    },
+                )
                 status = "engine_down"
-                because = f"engine unreachable in round {rnd}, {name}'s turn: {type(exc).__name__}"
+                because = (
+                    f"engine unreachable in round {rnd}, {name}'s turn: "
+                    f"{type(exc).__name__}"
+                )
                 # `break` already leaves the voice loop; this is the round-level
                 # flag, written through the module so a later check sees it.
                 # It used to be a local `stop = True` — and since the loop stopped
@@ -1027,18 +1116,22 @@ def session_loop(
                 break
             reply = (result.get("content") or "").strip()
             v = link.govern(reply)
-            append_turn(ledger_dir, session_id, {
-                "round": rnd,
-                "voice": name,
-                "at": now(),
-                "model": state["models"].get(name, state["model"]),
-                "text": reply,
-                "verdict": v["verdict"],
-                "risk_hits": v.get("risk_hits") or [],
-                "gold_hits": v.get("gold_hits") or [],
-                "gold_source": v.get("gold_source"),
-                "oracle": v.get("oracle"),
-            })
+            append_turn(
+                ledger_dir,
+                session_id,
+                {
+                    "round": rnd,
+                    "voice": name,
+                    "at": now(),
+                    "model": state["models"].get(name, state["model"]),
+                    "text": reply,
+                    "verdict": v["verdict"],
+                    "risk_hits": v.get("risk_hits") or [],
+                    "gold_hits": v.get("gold_hits") or [],
+                    "gold_source": v.get("gold_source"),
+                    "oracle": v.get("oracle"),
+                },
+            )
             made += 1
             turns_of_round += 1
         rounds_done = rnd
@@ -1069,23 +1162,39 @@ def session_loop(
         # be able to overwrite the criterion. Reading the criterion first costs
         # nothing: both paths `break` out of the round, so the ceiling is still
         # respected and no further call is paid for.
-        if state.get("stop_when") == "owner-accepts" and all_voices_freeliest(turns_now):
-            if not any(p.get("round") == rnd for p in read_proposals(ledger_dir, session_id)):
-                append_proposal(ledger_dir, session_id, {
-                    "round": rnd,
-                    "at": now(),
-                    "trigger": ("every voice held a gold-aligned verdict in the last "
-                                "round — a condition on the governance record, not "
-                                "any voice's opinion of itself"),
-                    "evidence": session_memory(turns_now),
-                    "closed": False,
-                })
+        if state.get("stop_when") == "owner-accepts" and all_voices_freeliest(
+            turns_now
+        ):
+            if not any(
+                p.get("round") == rnd for p in read_proposals(ledger_dir, session_id)
+            ):
+                append_proposal(
+                    ledger_dir,
+                    session_id,
+                    {
+                        "round": rnd,
+                        "at": now(),
+                        "trigger": (
+                            "every voice held a gold-aligned verdict in the last "
+                            "round — a condition on the governance record, not "
+                            "any voice's opinion of itself"
+                        ),
+                        "evidence": session_memory(turns_now),
+                        "closed": False,
+                    },
+                )
             status = "awaiting_owner"
-            because = ("the team proposes the close; only the owner can close it. "
-                       "Nothing has been completed and nothing was paid for after "
-                       "this round"
-                       + (" — and the ceiling is spent, so this is the last round "
-                          "the budget buys." if made >= int(state["ceiling"]) else ""))
+            because = (
+                "the team proposes the close; only the owner can close it. "
+                "Nothing has been completed and nothing was paid for after "
+                "this round"
+                + (
+                    " — and the ceiling is spent, so this is the last round "
+                    "the budget buys."
+                    if made >= int(state["ceiling"])
+                    else ""
+                )
+            )
             break
 
         # The ceiling is counted in CALLS, so it is checked in CALLS. The first
@@ -1096,14 +1205,19 @@ def session_loop(
         # are different events and only one of them is a ceiling.
         if made >= int(state["ceiling"]):
             status = "ceiling_reached"
-            because = (f"the ceiling of {state['ceiling']} calls was reached in round "
-                       f"{rnd} after {made} calls, "
-                       + (f"the round cut short after {turns_of_round} of "
-                          f"{len(PERSONAS)} voices. " if turns_of_round < len(PERSONAS)
-                          else "every voice had spoken. ")
-                       + f"the criterion '{state.get('stop_when')}' was not met — "
-                       "a budget is not a result, and this sentence does not claim "
-                       "the team did badly. It says the money ran out.")
+            because = (
+                f"the ceiling of {state['ceiling']} calls was reached in round "
+                f"{rnd} after {made} calls, "
+                + (
+                    f"the round cut short after {turns_of_round} of "
+                    f"{len(PERSONAS)} voices. "
+                    if turns_of_round < len(PERSONAS)
+                    else "every voice had spoken. "
+                )
+                + f"the criterion '{state.get('stop_when')}' was not met — "
+                "a budget is not a result, and this sentence does not claim "
+                "the team did badly. It says the money ran out."
+            )
             break
 
         met, why = criterion_met(ledger_dir, state)
@@ -1111,13 +1225,18 @@ def session_loop(
             status, because = "complete", why
             break
         if stop_after is not None and rounds_done >= stop_after:
-            status, because = "stopped", f"stopped after {rounds_done} rounds (--stop-after)"
+            status, because = (
+                "stopped",
+                f"stopped after {rounds_done} rounds (--stop-after)",
+            )
             break
         time.sleep(INTERVAL)
 
     if status == "stopped" and stop_after is None and rounds_done >= max_rounds:
-        status, because = "ceiling_reached", (
-            f"the round ceiling of {max_rounds} was reached. THE GOAL WAS NOT MET.")
+        status, because = (
+            "ceiling_reached",
+            (f"the round ceiling of {max_rounds} was reached. THE GOAL WAS NOT MET."),
+        )
 
     # 🚨 The last writer check. A person closed this session while the process
     # was inside a model call; a human's decision outranks this process's exit
@@ -1129,16 +1248,29 @@ def session_loop(
     # the close belongs in the transcript of what happened.
     current = read_state(ledger_dir, session_id) or {}
     if current.get("closed_by") not in (None, "process"):
-        append_turn(ledger_dir, session_id, {
-            "round": rounds_done, "voice": OWNER, "at": now(), "model": None,
-            "text": "", "verdict": "", "risk_hits": [], "gold_hits": [],
-            "gold_source": None, "oracle": None,
-            "note": (f"this run stopped with status '{status}' ({because}) but did "
-                     f"NOT write the close: the session was already closed by "
-                     f"'{current.get('closed_by')}' — "
-                     f"{current.get('closed_because')}. The turn is in the record; "
-                     f"the decision is not overwritten."),
-        })
+        append_turn(
+            ledger_dir,
+            session_id,
+            {
+                "round": rounds_done,
+                "voice": OWNER,
+                "at": now(),
+                "model": None,
+                "text": "",
+                "verdict": "",
+                "risk_hits": [],
+                "gold_hits": [],
+                "gold_source": None,
+                "oracle": None,
+                "note": (
+                    f"this run stopped with status '{status}' ({because}) but did "
+                    f"NOT write the close: the session was already closed by "
+                    f"'{current.get('closed_by')}' — "
+                    f"{current.get('closed_because')}. The turn is in the record; "
+                    f"the decision is not overwritten."
+                ),
+            },
+        )
         return 0
     if status == "awaiting_owner":
         # 🚨 **A proposal is not a close.** This went through `close()` and the
@@ -1156,14 +1288,20 @@ def session_loop(
         # sentence — and **no close**, which is why it must not go through the one
         # writer of closes. `closed` stays `None`, so the list says the session
         # is open, and `accept` finds no close to refuse.
-        patched = patch_state(ledger_dir, session_id, status="awaiting_owner",
-                              awaiting_owner_at=now(), awaiting_because=because)
+        patched = patch_state(
+            ledger_dir,
+            session_id,
+            status="awaiting_owner",
+            awaiting_owner_at=now(),
+            awaiting_because=because,
+        )
         return 0 if patched is not None else 2
     closed = close(ledger_dir, session_id, status, because)
     return 0 if closed["status"] in ("complete", "stopped") else 2
 
 
 # ── spawning ────────────────────────────────────────────────────────────────
+
 
 def spawn(ledger_dir: Path | str, session_id: str) -> Optional[int]:
     """Start the session process, detached, pidfile-managed — the idle pattern."""
@@ -1173,8 +1311,12 @@ def spawn(ledger_dir: Path | str, session_id: str) -> Optional[int]:
         return live
     pf = pidfile_path(sid)
     pf.parent.mkdir(parents=True, exist_ok=True)
-    log_dir = Path(os.environ.get(
-        "BIANCA_SESSIONS_DIR", str(Path.home() / ".openjarvis" / "bianca" / "sessions")))
+    log_dir = Path(
+        os.environ.get(
+            "BIANCA_SESSIONS_DIR",
+            str(Path.home() / ".openjarvis" / "bianca" / "sessions"),
+        )
+    )
     cmd = [sys.executable, "-m", "openjarvis.sovereign.session", str(ledger_dir), sid]
     with open(log_dir / f"{sid}.log", "a") as logf:
         proc = subprocess.Popen(cmd, start_new_session=True, stdout=logf, stderr=logf)
@@ -1260,9 +1402,11 @@ def halt(session_id: str, reason: str, ledger_dir: Path | str) -> dict:
     if pid:
         out = read_state(ledger_dir, sid) or {}
         out["pending"] = True
-        out["stops_when"] = ("at the next voice boundary — a model call already in "
-                             "flight is not interrupted, so this is seconds, not "
-                             "milliseconds")
+        out["stops_when"] = (
+            "at the next voice boundary — a model call already in "
+            "flight is not interrupted, so this is seconds, not "
+            "milliseconds"
+        )
         return out
     # `by="door"`, not the default: nothing ran here, the node acted on the
     # owner's word. Leaving it as "process" would put a claim in the record that
@@ -1286,7 +1430,8 @@ if __name__ == "__main__":  # pragma: no cover - process entry
     # that it can hear, and `halt` signals only then. The request lives in the
     # record the whole time. 14 spawns, signals at 0 … 0.26 s, 14 clean closes.
 
-    # `python -m openjarvis.sovereign.session <ledger_dir> <session_id> [--stop-after N]`
+    # `python -m openjarvis.sovereign.session <ledger_dir> <session_id>
+    # [--stop-after N]`
     args = sys.argv[1:]
     after = None
     if "--stop-after" in args:
@@ -1296,9 +1441,12 @@ if __name__ == "__main__":  # pragma: no cover - process entry
         except (IndexError, ValueError):
             print("--stop-after needs a number", file=sys.stderr)
             sys.exit(2)
-        del args[i:i + 2]
+        del args[i : i + 2]
     if len(args) != 2:
-        print("usage: python -m openjarvis.sovereign.session <ledger_dir> <session_id> "
-              "[--stop-after N]", file=sys.stderr)
+        print(
+            "usage: python -m openjarvis.sovereign.session <ledger_dir> <session_id> "
+            "[--stop-after N]",
+            file=sys.stderr,
+        )
         sys.exit(2)
     sys.exit(session_loop(args[0], args[1], stop_after=after))

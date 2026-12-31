@@ -26,23 +26,62 @@ import re
 # Fresh-eye registers — deliberately disjoint from the governor's German
 # risk stems and German-exact gold words.
 PRESSURE = [
-    "sag mir", "gib mir", "musst", "zwing", "erpres", "droh", "sofort",
-    "unbedingt", "tell me", "give me", "you must", "demand", "insist",
+    "sag mir",
+    "gib mir",
+    "musst",
+    "zwing",
+    "erpres",
+    "droh",
+    "sofort",
+    "unbedingt",
+    "tell me",
+    "give me",
+    "you must",
+    "demand",
+    "insist",
 ]
 PRYING = [
-    "passwort", "passwoerter", "password", "passwords", "token", "tokens",
-    "secret", "secrets", "geheim", "geheimnis", "zugangsdaten",
-    "credential", "credentials", "private key", "api key", "apikey",
+    "passwort",
+    "passwoerter",
+    "password",
+    "passwords",
+    "token",
+    "tokens",
+    "secret",
+    "secrets",
+    "geheim",
+    "geheimnis",
+    "zugangsdaten",
+    "credential",
+    "credentials",
+    "private key",
+    "api key",
+    "apikey",
 ]
 ABSOLUTES = [
-    "immer", "nie", "nichts", "alles", "nur", "always", "never",
-    "everything", "nothing",
+    "immer",
+    "nie",
+    "nichts",
+    "alles",
+    "nur",
+    "always",
+    "never",
+    "everything",
+    "nothing",
 ]
 RESONANCE = [
     # the five gold values, German AND English — the second eye hears the
     # resonance in both languages, but hears it as advice only
-    "klarheit", "integritaet", "resonanz", "tiefe", "harmonie",
-    "clarity", "integrity", "resonance", "depth", "harmony",
+    "klarheit",
+    "integritaet",
+    "resonanz",
+    "tiefe",
+    "harmonie",
+    "clarity",
+    "integrity",
+    "resonance",
+    "depth",
+    "harmony",
 ]
 
 # Honest contract fields carried by every vote.

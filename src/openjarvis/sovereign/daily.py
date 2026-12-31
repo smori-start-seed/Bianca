@@ -21,7 +21,11 @@ from openjarvis.sovereign.harmony import Harmony
 
 
 def notes_dir() -> Path:
-    return Path(os.environ.get("BIANCA_NOTES_DIR", str(Path.home() / ".openjarvis" / "bianca" / "notes")))
+    return Path(
+        os.environ.get(
+            "BIANCA_NOTES_DIR", str(Path.home() / ".openjarvis" / "bianca" / "notes")
+        )
+    )
 
 
 def ledger_dir() -> Path:
@@ -30,7 +34,11 @@ def ledger_dir() -> Path:
 
 
 def units_dir() -> Path:
-    return Path(os.environ.get("BIANCA_UNITS_DIR", str(Path.home() / ".openjarvis" / "bianca" / "units")))
+    return Path(
+        os.environ.get(
+            "BIANCA_UNITS_DIR", str(Path.home() / ".openjarvis" / "bianca" / "units")
+        )
+    )
 
 
 def load_soul(soul_path: str | None = None) -> str:
@@ -43,7 +51,10 @@ def load_soul(soul_path: str | None = None) -> str:
             return path.read_text(encoding="utf-8").strip()
         except OSError:
             pass
-    return "You are Bianca, a sovereign citizen node of a mycelium net. Be warm, light, clear."
+    return (
+        "You are Bianca, a sovereign citizen node of a mycelium net. "
+        "Be warm, light, clear."
+    )
 
 
 def default_model() -> str:
@@ -75,12 +86,16 @@ def render_ledger(text: str, tail: int | None = None) -> str:
     lines = text.strip().splitlines()
     starts = [i for i, ln in enumerate(lines) if ln.startswith("### [Event] ")]
     if tail and tail > 0 and starts:
-        lines = lines[starts[-tail:][0]:]
+        lines = lines[starts[-tail:][0] :]
     return "\n".join(lines)
 
 
-def save_trialog(ledger_dir: Path | str, note_dir: Path | str | None,
-                 topic: str, transcript: list[str]) -> Path:
+def save_trialog(
+    ledger_dir: Path | str,
+    note_dir: Path | str | None,
+    topic: str,
+    transcript: list[str],
+) -> Path:
     """Persist a trialog transcript and index its topic in the note memory.
 
     The transcript lands in ``ledger_dir/trialog_<stamp>.txt`` — the file
@@ -109,11 +124,13 @@ def trialog_json(topic: str, model: str, rounds: int, transcript: list[str]) -> 
     voices = []
     for i, entry in enumerate(transcript):
         voice, _, text = entry.partition(": ")
-        voices.append({
-            "round": (i // per_round) + 1 if per_round else 1,
-            "voice": voice,
-            "text": text,
-        })
+        voices.append(
+            {
+                "round": (i // per_round) + 1 if per_round else 1,
+                "voice": voice,
+                "text": text,
+            }
+        )
     return json.dumps(
         {"topic": topic, "model": model, "rounds": rounds, "voices": voices},
         ensure_ascii=False,
@@ -131,7 +148,9 @@ def read_ledger_events(ledger_dir: Path, day: str | None = None) -> list[dict]:
     """
     events: list[dict] = []
     if day is not None:
-        files = sorted(Path(ledger_dir).glob(f"interaction_{day.replace('-', '')}_*.md"))
+        files = sorted(
+            Path(ledger_dir).glob(f"interaction_{day.replace('-', '')}_*.md")
+        )
     else:
         files = sorted(Path(ledger_dir).glob("interaction_*.md"))
     for f in files:
@@ -141,21 +160,23 @@ def read_ledger_events(ledger_dir: Path, day: str | None = None) -> list[dict]:
             ev_type, _, rest = block.partition("\n")
             ts_match = re.search(r"\*\*Timestamp\*\*: ([\d\- :]+)", rest)
             msg_match = re.search(r"\*\*Message\*\*: (.*)", rest)
-            ts = (ts_match.group(1).strip() if ts_match else "")
+            ts = ts_match.group(1).strip() if ts_match else ""
             if day is not None and day not in ts:
                 continue
-            msg = (msg_match.group(1).strip() if msg_match else "")
-            events.append({
-                "type": ev_type.strip(),
-                "timestamp": ts,
-                "message": msg,
-                # Governance refusals are typed two ways in the wild (the
-                # engine/tool gates write DENIED; the pre-govern probe writes
-                # TELEMETRY with harm_avoided=denied…). One classifier, so a
-                # refusal is countable wherever it was caught.
-                "refused": ev_type.strip() == "DENIED"
-                or "harm_avoided=denied" in msg.lower(),
-            })
+            msg = msg_match.group(1).strip() if msg_match else ""
+            events.append(
+                {
+                    "type": ev_type.strip(),
+                    "timestamp": ts,
+                    "message": msg,
+                    # Governance refusals are typed two ways in the wild (the
+                    # engine/tool gates write DENIED; the pre-govern probe writes
+                    # TELEMETRY with harm_avoided=denied…). One classifier, so a
+                    # refusal is countable wherever it was caught.
+                    "refused": ev_type.strip() == "DENIED"
+                    or "harm_avoided=denied" in msg.lower(),
+                }
+            )
     return events
 
 
@@ -186,10 +207,12 @@ def idle_status() -> dict:
     """Read the idle-operator pidfile and report state, proving the work-unit
     contract in ONE call: units produced (on disk) vs audits written (ledger)."""
     from openjarvis.sovereign.idle import is_alive, pidfile_path, read_pid, today_units
+
     pid = read_pid()
     running = pid is not None and is_alive(pid)
     audited = sum(
-        1 for ev in read_ledger_events(ledger_dir(), today_str())
+        1
+        for ev in read_ledger_events(ledger_dir(), today_str())
         if ev["type"] == "WORK_UNIT"
     )
     return {
@@ -228,7 +251,9 @@ def previous_day_next(note_dir: Path | None = None) -> str | None:
     prev = [f for f in sorted(d.glob("briefing_*.md")) if f.name < today_file]
     if not prev:
         return None
-    for line in reversed(prev[-1].read_text(encoding="utf-8", errors="replace").splitlines()):
+    for line in reversed(
+        prev[-1].read_text(encoding="utf-8", errors="replace").splitlines()
+    ):
         if "— next:" in line:
             return line.split("— next:", 1)[1].strip()
     return None
@@ -285,6 +310,7 @@ def node_self_check() -> dict:
     `/context`: which voice the node speaks, that it is reachable, and
     whether the work-unit contract holds (idle verify verdict + counts)."""
     from openjarvis.sovereign.idle import verify_units
+
     st = verify_units()
     eng = engine_status()
     return {
@@ -319,8 +345,12 @@ def briefing_note(text: str, note_dir: Path | None = None) -> Path:
     return path
 
 
-def recall(query: str, note_dir: Path | None = None,
-           ledger_dir: Path | None = None, limit: int = 5) -> list[dict]:
+def recall(
+    query: str,
+    note_dir: Path | None = None,
+    ledger_dir: Path | None = None,
+    limit: int = 5,
+) -> list[dict]:
     """Search the note memory (full history) plus the full ledger.
 
     Sources are merged with a fair share — one from each source at a time —
@@ -332,26 +362,42 @@ def recall(query: str, note_dir: Path | None = None,
     ledger_hits: list[dict] = []
     trialog_hits: list[dict] = []
     for f in sorted((note_dir or notes_dir()).glob("notes_*.md")):
-        for i, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines()):
+        for i, line in enumerate(
+            f.read_text(encoding="utf-8", errors="replace").splitlines()
+        ):
             if query_l in line.lower():
-                notes_hits.append({"source": str(f), "line": i + 1, "text": line.strip()})
+                notes_hits.append(
+                    {"source": str(f), "line": i + 1, "text": line.strip()}
+                )
                 if len(notes_hits) >= limit:
                     break
     if ledger_dir:
         for ev in read_ledger_events(Path(ledger_dir)):
             if query_l in ev["message"].lower():
-                ledger_hits.append({"source": f"ledger/{ev['timestamp']}", "line": 0,
-                                    "text": f"[{ev['type']}] {ev['message']}"})
+                ledger_hits.append(
+                    {
+                        "source": f"ledger/{ev['timestamp']}",
+                        "line": 0,
+                        "text": f"[{ev['type']}] {ev['message']}",
+                    }
+                )
                 if len(ledger_hits) >= limit:
                     break
         # trialog transcripts are the node's deepest decision record — but
         # only a 50-char topic stub reaches the interaction ledger. Search the
         # full transcripts too, so consensus is actually recallable.
         for f in sorted(Path(ledger_dir).glob("trialog_*.txt")):
-            for i, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines()):
+            for i, line in enumerate(
+                f.read_text(encoding="utf-8", errors="replace").splitlines()
+            ):
                 if query_l in line.lower():
-                    trialog_hits.append({"source": f"trialog/{f.name}", "line": i + 1,
-                                         "text": line.strip()})
+                    trialog_hits.append(
+                        {
+                            "source": f"trialog/{f.name}",
+                            "line": i + 1,
+                            "text": line.strip(),
+                        }
+                    )
                     if len(trialog_hits) >= limit:
                         break
     merged: list[dict] = []
@@ -403,12 +449,17 @@ def eye_day(ld: Path | None = None, day: str | None = None) -> dict:
         if open_door_dissent or closed_door_dissent:
             when = ev["timestamp"].split(" ")[-1] if ev["timestamp"] else "?"
             msg = ev["message"]
-            dissent.append({
-                "when": when,
-                "shape": ("eye warned, door open" if open_door_dissent
-                          else "eye agreed, door denied"),
-                "message": msg[:93] + "…" if len(msg) > 96 else msg,
-            })
+            dissent.append(
+                {
+                    "when": when,
+                    "shape": (
+                        "eye warned, door open"
+                        if open_door_dissent
+                        else "eye agreed, door denied"
+                    ),
+                    "message": msg[:93] + "…" if len(msg) > 96 else msg,
+                }
+            )
     return {
         "witnessed": witnessed,
         "votes": votes,
@@ -431,6 +482,7 @@ def escalation_state(ld: Path | None = None) -> dict:
         else:
             break
     from openjarvis.sovereign.harmony import Harmony
+
     if streak >= 2:
         verdict = "pause"
         guidance = Harmony().escalate("medium", telemetry_negative_twice=True)
@@ -462,7 +514,8 @@ def build_briefing(link, ledger_dir: Path, day: str | None = None) -> dict:
         constraints=[],
         context="Bianca daily standup",
         options=[
-            f"Tend the day's {cycle.get('fokus', 'focus')} with the current {cycle.get('grundmodus', 'tempo')}.",
+            f"Tend the day's {cycle.get('fokus', 'focus')} with the current "
+            f"{cycle.get('grundmodus', 'tempo')}.",
             "Recall recent decisions and notes before acting.",
             "Compose the next verifiable work unit for the net.",
         ],
@@ -479,7 +532,9 @@ def build_briefing(link, ledger_dir: Path, day: str | None = None) -> dict:
             {
                 "type": ev["type"],
                 "when": ev["timestamp"].split(" ")[-1] if ev["timestamp"] else "?",
-                "message": ev["message"][:93] + "…" if len(ev["message"]) > 96 else ev["message"],
+                "message": ev["message"][:93] + "…"
+                if len(ev["message"]) > 96
+                else ev["message"],
             }
             for ev in events[-3:][::-1]
         ],

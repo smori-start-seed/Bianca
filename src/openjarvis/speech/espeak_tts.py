@@ -50,27 +50,37 @@ class EspeakTTSBackend(TTSBackend):
             raise RuntimeError(
                 f"{_BINARY} binary not found on PATH - install it "
                 f"(e.g. apt install espeak-ng) or pick another voice "
-                f"(BIANCA_TTS_ENGINE)")
+                f"(BIANCA_TTS_ENGINE)"
+            )
         stimme = voice_id or "de"
         rate = max(80, min(450, int(self._rate * max(0.1, speed))))
         with tempfile.TemporaryDirectory() as tmp:
             ziel = Path(tmp) / "mund.wav"
             subprocess.run(
                 [binary, "-v", stimme, "-s", str(rate), "-w", str(ziel), text],
-                check=True, capture_output=True, timeout=60)
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
             audio = ziel.read_bytes()
         # output_format is accepted for the shared signature; this mouth
         # speaks WAV only, and the door serves audio/wav accordingly.
-        return TTSResult(audio=audio, format="wav", voice_id=stimme,
-                         sample_rate=22050, metadata={"backend": "espeak"})
+        return TTSResult(
+            audio=audio,
+            format="wav",
+            voice_id=stimme,
+            sample_rate=22050,
+            metadata={"backend": "espeak"},
+        )
 
     def available_voices(self) -> List[str]:
         binary = shutil.which(_BINARY)
         if binary is None:
             return []
         try:
-            out = subprocess.run([binary, "--voices"], check=True,
-                                 capture_output=True, timeout=10)
+            out = subprocess.run(
+                [binary, "--voices"], check=True, capture_output=True, timeout=10
+            )
             stimmen = []
             # Header row is Pty/Age/Gender/VoiceName/File/Languages — the
             # voice name is column four.

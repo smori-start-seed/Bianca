@@ -40,6 +40,7 @@ HUELLE_LIMIT = 24
 #  where the colour world lives — borrowed, never copied
 # ---------------------------------------------------------------------------
 
+
 def farb_world_dir() -> Path | None:
     """The sibling FARB-OS world, or ``None`` — never raises.
 
@@ -53,6 +54,7 @@ def farb_world_dir() -> Path | None:
         return ort if (ort / "engine.py").exists() else None
     try:
         from openjarvis.sovereign.garden import colorverse_dir
+
         ort = colorverse_dir()
     except Exception:
         ort = Path(__file__).resolve().parents[3] / "external" / "Colorverse"
@@ -65,8 +67,10 @@ def deflection() -> dict:
     """What the API says when the shore has no world: the fix, named."""
     return {
         "world": None,
-        "why": ("die Farbsprache fehlt — Colorverse neben Bianca legen "
-                "(external/Colorverse) oder BIANCA_FARB_WORLD setzen"),
+        "why": (
+            "die Farbsprache fehlt — Colorverse neben Bianca legen "
+            "(external/Colorverse) oder BIANCA_FARB_WORLD setzen"
+        ),
     }
 
 
@@ -87,6 +91,7 @@ def _lade_welt(ort: Path, datei: str, key: str):
 # ---------------------------------------------------------------------------
 #  the sky from the shared ground (sensing, gateless)
 # ---------------------------------------------------------------------------
+
 
 def himmel(boden: str | None = None) -> dict:
     """Read the hull sky (``huellen_archiv.jsonl``) from the shared ground.
@@ -145,6 +150,7 @@ def himmel(boden: str | None = None) -> dict:
 #  the hulls in colour — the KlangHarmonie made visible
 # ---------------------------------------------------------------------------
 
+
 def _huelle_zeile(h, genesis) -> dict:
     """One hull as colour: structured + ANSI, via the world's Terminal."""
     r, g, b = 0, 0, 0
@@ -184,8 +190,8 @@ def huelle_zeigen(engine, limit: int = HUELLE_LIMIT) -> list[dict]:
 #  breathe together — the first shared run is the test
 # ---------------------------------------------------------------------------
 
-def atme(schritte: int = 60, boden: str | None = None,
-         klang: bool = True) -> dict:
+
+def atme(schritte: int = 60, boden: str | None = None, klang: bool = True) -> dict:
     """Build the world, let it breathe, colour the hulls, sound the chord.
 
     **Explicit by design** — like ``/v1/garden/start``, never a page view's
@@ -198,8 +204,9 @@ def atme(schritte: int = 60, boden: str | None = None,
 
     sys.path.insert(0, str(ort))
     try:
-        from engine import Engine
         from saturings import build_world
+
+        from engine import Engine
     finally:
         sys.path.remove(str(ort))
 
@@ -215,6 +222,7 @@ def atme(schritte: int = 60, boden: str | None = None,
     if klang:
         try:
             from openjarvis.sovereign.garden import garden_dir
+
             ziel = garden_dir() / KLANG_REL
             ziel.parent.mkdir(parents=True, exist_ok=True)
             klang_modul = _lade_welt(ort, "Klang", "ufer_welt_klang")

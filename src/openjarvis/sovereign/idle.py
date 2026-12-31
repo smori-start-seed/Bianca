@@ -16,7 +16,6 @@ run, everything is logged to the Interaction Ledger.
 from __future__ import annotations
 
 import datetime as _dt
-import os
 import hashlib
 import os
 import re
@@ -29,23 +28,31 @@ from openjarvis.sovereign.daily import memory_stats, units_dir
 from openjarvis.sovereign.logger import InteractionLogger
 
 INTERVAL = int(os.environ.get("BIANCA_IDLE_INTERVAL", "30"))
-THRESHOLD = int(os.environ.get("BIANCA_IDLE_THRESHOLD", "70"))   # cpu% below = idle
-MIN_STREAK = int(os.environ.get("BIANCA_IDLE_MIN_STREAK", "2"))  # consecutive idle samples before a unit
+THRESHOLD = int(os.environ.get("BIANCA_IDLE_THRESHOLD", "70"))  # cpu% below = idle
+MIN_STREAK = int(
+    os.environ.get("BIANCA_IDLE_MIN_STREAK", "2")
+)  # consecutive idle samples before a unit
 MAX_UNITS_PER_RUN = int(os.environ.get("BIANCA_IDLE_MAX_UNITS", "24"))
 
 
 def pidfile_path() -> Path:
-    return Path(os.environ.get("BIANCA_IDLE_PIDFILE", str(Path.home() / ".openjarvis" / "bianca-idle.pid")))
+    return Path(
+        os.environ.get(
+            "BIANCA_IDLE_PIDFILE", str(Path.home() / ".openjarvis" / "bianca-idle.pid")
+        )
+    )
 
 
 def cpu_percent(sample_s: float = 0.35) -> float:
     """Busy CPU percent from two /proc/stat samples (0..100)."""
+
     def _read() -> tuple[int, int]:
         with open("/proc/stat", "r") as f:
             parts = f.readline().split()[1:]
         vals = [int(x) for x in parts]
         idle = vals[3] + (vals[4] if len(vals) > 4 else 0)  # idle + iowait
         return sum(vals), idle
+
     t0 = _read()
     time.sleep(sample_s)
     t1 = _read()
@@ -56,8 +63,12 @@ def cpu_percent(sample_s: float = 0.35) -> float:
     return max(0.0, min(100.0, 100.0 * (1.0 - d_idle / d_total)))
 
 
-def decide_idle(cpu: float, threshold: int | None = None, streak: int = 0,
-                min_streak: int | None = None) -> bool:
+def decide_idle(
+    cpu: float,
+    threshold: int | None = None,
+    streak: int = 0,
+    min_streak: int | None = None,
+) -> bool:
     """True when the box has been idle for the required consecutive samples."""
     threshold = THRESHOLD if threshold is None else threshold
     min_streak = MIN_STREAK if min_streak is None else min_streak
@@ -249,7 +260,8 @@ def garden_diagnosis() -> dict:
     if not f.get("present") or f.get("error"):
         return {
             "measured": False,
-            "reason": f.get("error") or "no frame yet — the garden has not been started",
+            "reason": f.get("error")
+            or "no frame yet — the garden has not been started",
             "rule": GARDEN_DEATH,
         }
 
@@ -258,8 +270,9 @@ def garden_diagnosis() -> dict:
     # `can_evolve` is the kernel's own conjunction, in the kernel's own words,
     # and the threshold is the one the frame carries — never a literal here.
     keime = f.get("keime") or 0
-    can_evolve = bool(threshold is not None and drift is not None
-                      and drift > threshold and keime > 0)
+    can_evolve = bool(
+        threshold is not None and drift is not None and drift > threshold and keime > 0
+    )
     # 🚨 **Set 35 (2026-10-06). `can_evolve` ist FALSCH und war es lange.**
     # Es vergleicht den *Mittelwert* des Drifts über 1000 Zellen mit 0.4 und
     # fragt dann, ob `keime > 0`. Der Mittelarm ist damit zweimal falsch: ein
@@ -273,16 +286,22 @@ def garden_diagnosis() -> dict:
     cluster_start = f.get("cluster_start")
     cluster_now = f.get("cluster")
     grew = (
-        isinstance(grew_at, int) and isinstance(cluster_start, int)
-        and isinstance(cluster_now, int) and cluster_now > cluster_start
+        isinstance(grew_at, int)
+        and isinstance(cluster_start, int)
+        and isinstance(cluster_now, int)
+        and cluster_now > cluster_start
     )
     # Nur meaningful when the world is *below* the rule. A `0` here would read
     # as "evenly below", and a negative number as "above by n orders", when the
     # honest answer for a drifting garden is "that question does not apply".
     orders = None
-    if isinstance(drift, (int, float)) and isinstance(threshold, (int, float)) \
-            and 0 < drift < threshold:
+    if (
+        isinstance(drift, (int, float))
+        and isinstance(threshold, (int, float))
+        and 0 < drift < threshold
+    ):
         import math
+
         orders = round(math.log10(threshold / drift))
     # 🚨 **Set 35b (2026-10-06). `orders_below_threshold` ist `None` aus ZWEI
     # entgegengesetzten Gründen**, und bislang kannte nur diese Funktion den
@@ -345,8 +364,8 @@ def garden_diagnosis() -> dict:
         # boolean derived from a mean: a measured comparison of two counts.
         "grew": grew,
         "new_clusters": (cluster_now - cluster_start)
-                        if isinstance(cluster_start, int) and isinstance(cluster_now, int)
-                        else None,
+        if isinstance(cluster_start, int) and isinstance(cluster_now, int)
+        else None,
         # 🚨 **Set 35: the frame contradicts itself, so the disagreement is
         # carried as its own field rather than resolved by picking an arm.**
         # `born_converged` comes from the MEAN drift over 1000 cells; measured
@@ -358,10 +377,6 @@ def garden_diagnosis() -> dict:
         # count. Collapsing this to
         # one boolean would be the `dev262` shape: a number that cannot be
         # false.
-        "cluster_start": f.get("cluster_start"),
-        "cluster": f.get("cluster"),
-        "grew_at": f.get("grew_at"),
-        "convergence_disputed": f.get("convergence_disputed"),
         "converged_at": f.get("converged_at"),
         "flat_at": f.get("flat_at"),
         "can_evolve": can_evolve,
@@ -369,7 +384,8 @@ def garden_diagnosis() -> dict:
         # to bound. Reported so the claim "there is no growth" is re-derivable
         # from the record instead of taken from this docstring.
         "frame_bytes": garden.frame_path().stat().st_size
-        if garden.frame_path().is_file() else None,
+        if garden.frame_path().is_file()
+        else None,
         "rule": GARDEN_DEATH,
     }
 
@@ -385,8 +401,10 @@ def garden_orders_prose(state: dict) -> str:
         return f"drift is {orders} orders of magnitude below the rule that needs it"
     reason = state.get("orders_undefined_because")
     if reason == "drift_is_zero":
-        return ("the mean drift is exactly 0 — below the rule, but the ratio to it "
-                "is undefined (division by zero), so there is no order count")
+        return (
+            "the mean drift is exactly 0 — below the rule, but the ratio to it "
+            "is undefined (division by zero), so there is no order count"
+        )
     if reason == "not_below_the_rule":
         return "the drift is not below the rule, so no order count applies"
     # An unknown reason must not be answered with a direction: guessing which of
@@ -397,11 +415,14 @@ def garden_orders_prose(state: dict) -> str:
 def do_work_unit(ledger: InteractionLogger, notes_dir: Path | None = None) -> dict:
     """One verifiable unit of idle work; returns and records its summary."""
     from openjarvis.sovereign.link import default_link
+
     link = default_link()
     ctx = link.prepare()
     mem = memory_stats()
     garden_state = garden_diagnosis()
-    stamp = _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")  # _%f: two units in the same second must not collide — a collision would silently overwrite one artifact while the ledger keeps two audits
+    # _%f keeps two units in the same second from colliding: a collision
+    # would silently overwrite one artifact while the ledger keeps two audits.
+    stamp = _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
     unit = {
         "stamp": stamp,
         "cycle": ctx["cycle_state"].get("grundmodus", "?"),
@@ -423,15 +444,22 @@ def do_work_unit(ledger: InteractionLogger, notes_dir: Path | None = None) -> di
     # defect one layer down.
     lines += ["", "## The garden, measured", ""]
     if garden_state.get("measured"):
+        cluster_delta = (
+            garden_state.get("cluster", 0) - (garden_state.get("cluster_start") or 0)
+            if garden_state.get("convergence_disputed")
+            else 0
+        )
         lines += [
-            f"- **step**: {garden_state.get('step')} (cells {garden_state.get('cells')})",
+            f"- **step**: {garden_state.get('step')} "
+            f"(cells {garden_state.get('cells')})",
             f"- **drift**: {garden_state.get('drift')} against a threshold of"
             f" {garden_state.get('drift_threshold')}"
             # Set 35b: the old form wrote nothing when the count was absent —
             # honest (it invented no number) but it hid the fact that the mean
             # drift is exactly 0. The reason is now stated instead of skipped.
             f" — {garden_orders_prose(garden_state)}",
-            f"- **keime / spread**: {garden_state.get('keime')} / {garden_state.get('spread')}",
+            f"- **keime / spread**: {garden_state.get('keime')} / "
+            f"{garden_state.get('spread')}",
             f"- **born_converged**: {garden_state.get('born_converged')}"
             f" (converged_at {garden_state.get('converged_at')},"
             f" flat_at {garden_state.get('flat_at')})",
@@ -439,14 +467,18 @@ def do_work_unit(ledger: InteractionLogger, notes_dir: Path | None = None) -> di
             # rather than printing the arm it happens to prefer. Growth needs 11
             # seeds at once; the mean drift is not a count.
             *(
-                [f"- **the frame contradicts itself, and both arms are true**:"
-                 f" born_converged says the condition is never met, and the world"
-                 f" grew {garden_state.get('cluster', 0) - (garden_state.get('cluster_start') or 0)}"
-                 f" Clusters from step {garden_state.get('grew_at')}"
-                 f" ({garden_state.get('cluster_start')} -> {garden_state.get('cluster')})."
-                 f" Measured 2026-10-05; the mean condition is a mean and the gate"
-                 f" is a count of 11."]
-                if garden_state.get("convergence_disputed") else []
+                [
+                    f"- **the frame contradicts itself, and both arms are true**:"
+                    f" born_converged says the condition is never met, and the world"
+                    f" grew {cluster_delta}"
+                    f" Clusters from step {garden_state.get('grew_at')}"
+                    f" ({garden_state.get('cluster_start')} -> "
+                    f"{garden_state.get('cluster')})."
+                    f" Measured 2026-10-05; the mean condition is a mean and the gate"
+                    f" is a count of 11."
+                ]
+                if garden_state.get("convergence_disputed")
+                else []
             ),
             f"- **can evolve**: {garden_state.get('can_evolve')}"
             f" — ⚠️ **das ist die Mittel-Drift und damit irrefuehrend**;"
@@ -463,8 +495,11 @@ def do_work_unit(ledger: InteractionLogger, notes_dir: Path | None = None) -> di
     # the kernel, independent of whether a frame happens to exist right now, and
     # a receipt that named them only when it had a measurement would leave the
     # ungated surface unexplained exactly when it is unobserved.
-    lines += ["", "What limits the garden, by location in a sibling repository",
-              "(still true; the set-35 retraction was about the conclusion, not these):"]
+    lines += [
+        "",
+        "What limits the garden, by location in a sibling repository",
+        "(still true; the set-35 retraction was about the conclusion, not these):",
+    ]
     for rule in garden_state.get("rule", ()):
         lines.append(f"- `{rule['where']}` — {rule['what']} ({rule['reads']})")
 
@@ -477,8 +512,11 @@ def do_work_unit(ledger: InteractionLogger, notes_dir: Path | None = None) -> di
     # `verify_units` re-reads, and a claim only the file makes is a claim the
     # verifier cannot see. `none` rather than `False` for the unmeasured case —
     # "not measured" and "measured, cannot evolve" must never read alike.
-    evo = (str(garden_state["can_evolve"]).lower() if garden_state.get("measured")
-           else "none")
+    evo = (
+        str(garden_state["can_evolve"]).lower()
+        if garden_state.get("measured")
+        else "none"
+    )
     ledger.log_event(
         "WORK_UNIT",
         f"unit={stamp} sha={digest} cycle={unit['cycle']} gold={unit['gold_loaded']} "
@@ -519,10 +557,13 @@ def reconcile_orphan(
     reconciliation is overridden by the file the moment the file exists.
     """
     from openjarvis.sovereign import daily
+
     ld = Path(ledger_dir or daily.ledger_dir())
 
     if not str(reason or "").strip():
-        raise ValueError("a reconciliation without a reason is a deletion with extra steps")
+        raise ValueError(
+            "a reconciliation without a reason is a deletion with extra steps"
+        )
     if not str(stamp or "").strip():
         raise ValueError("a reconciliation must name the unit it stands in for")
 
@@ -536,7 +577,9 @@ def reconcile_orphan(
         if m and m.group(1) == stamp:
             found = m.group(2)
     if found is None:
-        raise ValueError(f"no WORK_UNIT audit names unit={stamp} with a sha — nothing to reconcile")
+        raise ValueError(
+            f"no WORK_UNIT audit names unit={stamp} with a sha — nothing to reconcile"
+        )
 
     entry = {
         "stamp": stamp,
@@ -548,13 +591,16 @@ def reconcile_orphan(
     ledger.log_event(
         RECONCILIATION_TYPE,
         f"unit={stamp} sha={found} reason={entry['reason']!r} "
-        f"units_dir={entry['units_dir']} dir_present={str(entry['dir_present']).lower()}",
+        f"units_dir={entry['units_dir']} "
+        f"dir_present={str(entry['dir_present']).lower()}",
         actor="Bianca/idle",
     )
     return entry
 
 
-def verify_units(ledger_dir: str | Path | None = None, units: Path | None = None) -> dict:
+def verify_units(
+    ledger_dir: str | Path | None = None, units: Path | None = None
+) -> dict:
     """Prove the work-unit contract end-to-end: every unit file must be named
     by a WORK_UNIT audit whose content hash matches the file.
 
@@ -565,10 +611,11 @@ def verify_units(ledger_dir: str | Path | None = None, units: Path | None = None
     tied to any file count as ``legacy_events``.
     """
     from openjarvis.sovereign import daily
+
     ld = Path(ledger_dir or daily.ledger_dir())
     ud = units or units_dir()
 
-    audits: dict[str, str] = {}   # unit stamp -> audit message
+    audits: dict[str, str] = {}  # unit stamp -> audit message
     legacy_events = 0
     reconciled: dict[str, str] = {}  # unit stamp -> the admission that stands in for it
     for ev in daily.read_ledger_events(ld):
@@ -588,9 +635,10 @@ def verify_units(ledger_dir: str | Path | None = None, units: Path | None = None
     findings: list[dict] = []
     per_file: set[str] = set()
     for f in sorted(ud.glob("work_*.md")):
-        stamp = f.name[len("work_"):-len(".md")]
+        stamp = f.name[len("work_") : -len(".md")]
         digest = hashlib.sha256(
-            f.read_text(encoding="utf-8", errors="replace").encode("utf-8")).hexdigest()[:12]
+            f.read_text(encoding="utf-8", errors="replace").encode("utf-8")
+        ).hexdigest()[:12]
         per_file.add(stamp)
         audit = audits.get(stamp)
         if audit is None:
@@ -606,13 +654,19 @@ def verify_units(ledger_dir: str | Path | None = None, units: Path | None = None
         # reappears with the wrong bytes still reads `tampered`. That is the
         # whole difference between a reconciliation and a deletion, and it is
         # why the sha is compared to `audit` and never to the admission.
-        findings.append({
-            "stamp": stamp, "status": status, "sha": digest,
-            "reconciled": stamp in reconciled or None,
-        })
+        findings.append(
+            {
+                "stamp": stamp,
+                "status": status,
+                "sha": digest,
+                "reconciled": stamp in reconciled or None,
+            }
+        )
 
-    counts = {s: sum(1 for fn in findings if fn["status"] == s)
-              for s in ("verified", "legacy", "missing-audit", "tampered")}
+    counts = {
+        s: sum(1 for fn in findings if fn["status"] == s)
+        for s in ("verified", "legacy", "missing-audit", "tampered")
+    }
     orphans = sorted(s for s in audits if s not in per_file)
     # Set 29: an orphan may be *reconciled* — admitted as unrecoverable, in the
     # record, with the hash kept. Two lists, never one summed number: a shared
@@ -623,7 +677,8 @@ def verify_units(ledger_dir: str | Path | None = None, units: Path | None = None
     # A reconciliation for a stamp that has a file is not a reconciliation, it
     # is a stale admission; it is reported so it cannot sit unnoticed.
     stale_reconciliations = sorted(
-        s for s in reconciled if s in per_file and s not in orphans)
+        s for s in reconciled if s in per_file and s not in orphans
+    )
     # pre-anchor-era audits cannot be tied to a specific file, but each one
     # plausibly certifies one untraceable file; only the excess is a breach
     unreconciled = max(0, counts["missing-audit"] - legacy_events)
@@ -647,9 +702,11 @@ def verify_units(ledger_dir: str | Path | None = None, units: Path | None = None
 def idle_loop(ledger_dir: str, stop_after_units: int | None = None) -> None:
     """Run the idle loop until SIGTERM/SIGINT (or unit budget exhausted)."""
     stop = False
+
     def _handle(signum, _frame) -> None:
         nonlocal stop
         stop = True
+
     signal.signal(signal.SIGTERM, _handle)
     signal.signal(signal.SIGINT, _handle)
 
@@ -696,14 +753,19 @@ if __name__ == "__main__":
             f"    got {args[0]!r}, which is not a path.\n"
             "    subcommands live on the CLI: `bianca-sovereign idle "
             "status|start|stop|verify|garden|reconcile`.\n"
-            "    daemon form: python -m openjarvis.sovereign.idle <abs-ledger-dir> [units]\n"
+            "    daemon form: python -m openjarvis.sovereign.idle "
+            "<abs-ledger-dir> [units]\n"
         )
         raise SystemExit(2)
     write_pidfile()
-    ledger_dir = args[0] if args else str(Path.home() / ".openjarvis" / "bianca" / "ledger")
+    ledger_dir = (
+        args[0] if args else str(Path.home() / ".openjarvis" / "bianca" / "ledger")
+    )
     try:
         stop_after = int(args[1]) if len(args) > 1 else None
     except ValueError:
-        sys.stderr.write(f"[!] stop_after_units must be a whole number, got {args[1]!r}\n")
+        sys.stderr.write(
+            f"[!] stop_after_units must be a whole number, got {args[1]!r}\n"
+        )
         raise SystemExit(2)
     idle_loop(ledger_dir, stop_after_units=stop_after)

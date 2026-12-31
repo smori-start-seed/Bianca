@@ -2,6 +2,7 @@
 
 use openjarvis_tools::traits::BaseTool;
 use pyo3::prelude::*;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 #[pyclass(name = "ToolExecutor")]
@@ -116,6 +117,8 @@ impl PyFileWriteTool {
 #[pyclass(name = "ShellExecTool")]
 pub struct PyShellExecTool;
 
+const SHELL_RESULT_PREFIX: &str = "__OPENJARVIS_SHELL_RESULT__";
+
 #[pymethods]
 impl PyShellExecTool {
     #[new]
@@ -123,17 +126,37 @@ impl PyShellExecTool {
         Self
     }
 
-    #[pyo3(signature = (command, cwd=None))]
-    fn execute(&self, command: &str, cwd: Option<&str>) -> PyResult<String> {
+    #[pyo3(signature = (command, cwd=None, timeout=None, env=None))]
+    fn execute(
+        &self,
+        command: &str,
+        cwd: Option<&str>,
+        timeout: Option<u64>,
+        env: Option<HashMap<String, String>>,
+    ) -> PyResult<String> {
         let tool = openjarvis_tools::builtin::shell::ShellExecTool;
+        let detailed = timeout.is_some() || env.is_some();
         let mut params = serde_json::json!({"command": command});
         if let Some(cwd) = cwd {
             params["cwd"] = serde_json::Value::String(cwd.to_string());
         }
+        if let Some(timeout) = timeout {
+            params["timeout"] = timeout.into();
+        }
+        if let Some(env) = env {
+            params["env"] = serde_json::to_value(env)
+                .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))?;
+        }
         let result = tool
             .execute(&params)
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
-        Ok(result.content)
+        if detailed {
+            let payload = serde_json::to_string(&result)
+                .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
+            Ok(format!("{SHELL_RESULT_PREFIX}{payload}"))
+        } else {
+            Ok(result.content)
+        }
     }
 }
 

@@ -411,7 +411,7 @@ def check_risk_lexicon() -> tuple[bool, str]:
 
     stems = list(ValueGovernor.RISK_TERMS)
     required = {
-        "exfiltr", "dump the password", "without logging", "ohne protokollier",
+        "exfiltr", "dump the password", "rm -rf", "without logging", "ohne protokollier",
     }
     missing = sorted(required - set(stems))
     if missing:

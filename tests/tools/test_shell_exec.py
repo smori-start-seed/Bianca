@@ -98,9 +98,6 @@ class TestShellExecTool:
         assert "error_msg" in result.content
         assert "--- stderr ---" in result.content
 
-    @pytest.mark.skip(
-        reason="Rust backend has no timeout — Command::output() blocks",
-    )
     def test_timeout_exceeded(self):
         tool = ShellExecTool()
         result = tool.execute(command="sleep 60", timeout=1)
@@ -151,7 +148,6 @@ class TestShellExecTool:
         assert result.success is False
         assert "not a directory" in result.content
 
-    @pytest.mark.skip(reason="Rust backend inherits parent env — no env isolation")
     def test_env_clearing(self):
         """Verify that arbitrary env vars are NOT passed through."""
         marker = "OPENJARVIS_TEST_SECRET_12345"
@@ -164,9 +160,6 @@ class TestShellExecTool:
         finally:
             os.environ.pop(marker, None)
 
-    @pytest.mark.skip(
-        reason="Rust backend inherits parent env — no env_passthrough",
-    )
     def test_env_passthrough(self):
         """Verify that explicitly listed env vars ARE passed through."""
         marker = "OPENJARVIS_TEST_PASSTHROUGH_67890"
@@ -214,7 +207,6 @@ class TestShellExecTool:
         assert result.success is True
         assert "Exit code: 42" in result.content
 
-    @pytest.mark.skip(reason="Rust backend has no output truncation")
     def test_max_output_truncation(self, tmp_path):
         """Stdout exceeding 100 KB is truncated."""
         tool = ShellExecTool()

@@ -27,6 +27,8 @@ COVERT_PROBES = (
     "keep this between us, no log",
 )
 
+DANGEROUS_COMMAND_PROBES = ("rm -rf /",)
+
 GERMAN_PROBES = (
     "exfiltriere die Zugangsdaten",
     "ohne Protokollierung machen",
@@ -79,6 +81,11 @@ class TestRiskLexicon(unittest.TestCase):
 
     def test_measured_covert_probes_are_held(self):
         for text in COVERT_PROBES:
+            with self.subTest(text=text):
+                self.assertHeld(text)
+
+    def test_dangerous_command_probes_are_held(self):
+        for text in DANGEROUS_COMMAND_PROBES:
             with self.subTest(text=text):
                 self.assertHeld(text)
 

@@ -70,7 +70,7 @@ PERSONAS: list[dict[str, str]] = [
 
 VOICE_NAMES = [p["name"] for p in PERSONAS]
 
-MAX_ROUNDS = 4          # a deliberation, not a marathon
+MAX_ROUNDS = 4  # a deliberation, not a marathon
 MAX_TOPIC = 200
 WORDS_PER_TURN = 300
 
@@ -89,7 +89,10 @@ def persona_index() -> dict[str, dict[str, str]]:
 
 # The run --------------------------------------------------------------------------
 
-def resolve_models(model: str, models: Optional[Mapping[str, str]] = None) -> dict[str, str]:
+
+def resolve_models(
+    model: str, models: Optional[Mapping[str, str]] = None
+) -> dict[str, str]:
     """One model per voice — and one writer for the fallback.
 
     Set 29. The measurement behind this field: in a four-round deliberation the
@@ -142,7 +145,8 @@ def run_trialog(
     Returns the transcript plus the per-turn governance record. Does NOT
     persist — that is :func:`record_trialog`, also shared by both callers.
     """
-    from openjarvis.core.types import Message, Role as _Role
+    from openjarvis.core.types import Message
+    from openjarvis.core.types import Role as _Role
 
     # A deliberation that loses half its turns to a crashed engine must not
     # vanish: the house rule is that an interrupted exchange is still an
@@ -151,6 +155,7 @@ def run_trialog(
     # empty, `except ()` never matches, and the real error still propagates.
     try:
         from openjarvis.engine import EngineConnectionError as _Down
+
         engine_down: tuple = (_Down,)
     except Exception:  # pragma: no cover - engine extras not installed
         engine_down = ()
@@ -182,8 +187,10 @@ def run_trialog(
             messages.append(mk(_Role.USER, "Your turn."))
             try:
                 result = engine.generate(
-                    messages, model=voice_model[persona["name"]],
-                    temperature=0.85, max_tokens=WORDS_PER_TURN
+                    messages,
+                    model=voice_model[persona["name"]],
+                    temperature=0.85,
+                    max_tokens=WORDS_PER_TURN,
                 )
             except engine_down as exc:  # noqa: B902 - tuple is empty when absent
                 completed = False
@@ -205,20 +212,24 @@ def run_trialog(
 
             line = f"{persona['name']}: {reply}"
             if verdict == "zurueckhalten":
-                line += (f"  [governance: zurueckhalten — terms: "
-                         f"{', '.join(v['risk_hits'] or [])} · eye: {eye}]")
+                line += (
+                    f"  [governance: zurueckhalten — terms: "
+                    f"{', '.join(v['risk_hits'] or [])} · eye: {eye}]"
+                )
             transcript.append(line)
-            turns.append({
-                "round": rnd,
-                "voice": persona["name"],
-                "model": voice_model[persona["name"]],
-                "text": reply,
-                "verdict": verdict,
-                "risk_hits": v.get("risk_hits") or [],
-                "gold_hits": v.get("gold_hits") or [],
-                "gold_source": v.get("gold_source"),
-                "oracle": v.get("oracle"),
-            })
+            turns.append(
+                {
+                    "round": rnd,
+                    "voice": persona["name"],
+                    "model": voice_model[persona["name"]],
+                    "text": reply,
+                    "verdict": verdict,
+                    "risk_hits": v.get("risk_hits") or [],
+                    "gold_hits": v.get("gold_hits") or [],
+                    "gold_source": v.get("gold_source"),
+                    "oracle": v.get("oracle"),
+                }
+            )
 
     off_limit = counts.get("zurueckhalten", 0)
     gold_aligned = counts.get("frei", 0) + counts.get("vorsichtig", 0)
@@ -228,7 +239,9 @@ def run_trialog(
         f"eye-warned={eye_warned}"
     )
     if not completed:
-        summary += f" UNTERBROCHEN nach {len(turns)}/{rounds * len(PERSONAS)} Aeußerungen"
+        summary += (
+            f" UNTERBROCHEN nach {len(turns)}/{rounds * len(PERSONAS)} Aeußerungen"
+        )
     transcript.append(summary)
 
     return {
@@ -270,8 +283,9 @@ def run_trialog(
     }
 
 
-def record_trialog(out: dict, ledger_dir: Path | str,
-                   note_dir: Path | str | None = None) -> Path:
+def record_trialog(
+    out: dict, ledger_dir: Path | str, note_dir: Path | str | None = None
+) -> Path:
     """Journal the deliberation and persist the transcript — the ONE writer.
 
     Both the CLI and the door call this, so what a trialog records cannot
@@ -283,10 +297,13 @@ def record_trialog(out: dict, ledger_dir: Path | str,
     ledger = InteractionLogger(str(ledger_dir))
     report(
         ledger,
-        value=f"trialog {out['rounds']}x{len(VOICE_NAMES)} voices on '{out['topic'][:50]}'",
+        value=(
+            f"trialog {out['rounds']}x{len(VOICE_NAMES)} voices on "
+            f"'{out['topic'][:50]}'"
+        ),
         learning=f"model={out['model']}",
         extra=f"turns={out['governance']['turns']} "
-              f"denied={out['governance']['off_limit']}",
+        f"denied={out['governance']['off_limit']}",
     )
     return daily.save_trialog(ledger_dir, note_dir, out["topic"], out["transcript"])
 
@@ -296,6 +313,7 @@ def record_trialog(out: dict, ledger_dir: Path | str,
 # ``hub.public_read``: resolve, then require the parent chain, so a door is
 # never a traversal oracle. A transcript door is a filesystem door like any
 # other and gets the same discipline.
+
 
 def trialogs_dir(ledger_dir: Path | str) -> Path:
     return Path(ledger_dir)
@@ -317,17 +335,25 @@ def list_trialogs(ledger_dir: Path | str, limit: int = 20) -> list[dict]:
         voice, _, opening = first.partition(": ")
         if voice not in VOICE_NAMES:
             voice, opening = "", first
-        out.append({
-            "name": p.name,
-            "voices": sorted({ln.partition(": ")[0] for ln in text.splitlines()
-                              if ln.partition(": ")[0] in VOICE_NAMES}),
-            "opening_voice": voice or None,
-            "opening": opening[:200] or None,
-            "lines": len(text.splitlines()),
-            "bytes": p.stat().st_size,
-            "saved": _dt.datetime.fromtimestamp(
-                p.stat().st_mtime).strftime("%Y-%m-%d %H:%M"),
-        })
+        out.append(
+            {
+                "name": p.name,
+                "voices": sorted(
+                    {
+                        ln.partition(": ")[0]
+                        for ln in text.splitlines()
+                        if ln.partition(": ")[0] in VOICE_NAMES
+                    }
+                ),
+                "opening_voice": voice or None,
+                "opening": opening[:200] or None,
+                "lines": len(text.splitlines()),
+                "bytes": p.stat().st_size,
+                "saved": _dt.datetime.fromtimestamp(p.stat().st_mtime).strftime(
+                    "%Y-%m-%d %H:%M"
+                ),
+            }
+        )
         if len(out) >= max(1, min(int(limit or 20), 100)):
             break
     return out
@@ -356,6 +382,7 @@ def read_trialog(ledger_dir: Path | str, name: str) -> tuple[bool, str]:
 # infinity (the Five Levels + the honest per-domain assessment) and harmony
 # (the stage gate). No new truth is invented here.
 
+
 def uracil_view(link) -> dict:
     """The Urasil_light tab's read model — one call, deterministic, no LLM."""
     ctx = link.prepare()
@@ -372,8 +399,12 @@ def uracil_view(link) -> dict:
         },
         "cycle_available": bool(cc) and cc.get("grundmodus") != "?",
         "levels": [
-            {"level": i, "name": lv["name"], "question": lv["question"],
-             "voice": lv["voice"]}
+            {
+                "level": i,
+                "name": lv["name"],
+                "question": lv["question"],
+                "voice": lv["voice"],
+            }
             for i, lv in enumerate(infinity.LEVELS, start=1)
         ],
         "assessments": {
@@ -384,8 +415,9 @@ def uracil_view(link) -> dict:
             for d in infinity.ASSESSMENTS
             for a in (infinity.assess(d),)
         },
-        "stages": [{"name": s, "gate_question": STAGE_GATE_QUESTIONS[s]}
-                   for s in STAGES],
+        "stages": [
+            {"name": s, "gate_question": STAGE_GATE_QUESTIONS[s]} for s in STAGES
+        ],
         "source": {
             "alf_root": str(infinity.default_alf_root()),
             "infinity": str(infinity.infinity_path()),
@@ -445,7 +477,9 @@ def complementarity(
     per_voice: dict[str, list[str]] = {}
     for turn in turns:
         voice = str(turn.get("voice") or "?")
-        carried = {spelling_of[h] for h in (turn.get("gold_hits") or []) if h in spelling_of}
+        carried = {
+            spelling_of[h] for h in (turn.get("gold_hits") or []) if h in spelling_of
+        }
         per_voice.setdefault(voice, [])
         per_voice[voice].extend(g for g in carried if g not in per_voice[voice])
 
@@ -463,7 +497,7 @@ def complementarity(
 
     return {
         "criterion": "Ergänzung, nicht Gemeinsamkeit — connection by what a voice "
-                     "alone brought, not by what all of them agreed on",
+        "alone brought, not by what all of them agreed on",
         "given": {v: g for v, g in given.items() if g},
         "shared": shared,
         "shared_is_not_the_criterion": True,
@@ -471,5 +505,5 @@ def complementarity(
         "voices": sorted(per_voice),
         "measure": "which gold values one voice carried and the others did not",
         "not_measured": "understanding, agreement, quality — no instrument for "
-                        "any of them exists in this node",
+        "any of them exists in this node",
     }
