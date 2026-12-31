@@ -115,9 +115,11 @@ LEDGER = [
         cost="offline",
     ),
     dict(
-        key="risk-lexicon-unchanged",
-        claims="RISK_TERMS has not been widened or narrowed since the fork base",
-        proves="the stems are still the original block, byte for byte",
+        key="risk-lexicon-owner-approved",
+        claims="RISK_TERMS contains the original stems plus the owner-approved "
+               "exfiltration/evasion phrases",
+        proves="the declared block equals the live list; regression tests cover "
+               "the measured probes",
         cost="offline",
     ),
     dict(
@@ -403,22 +405,23 @@ def check_platform_edits() -> tuple[bool, str]:
 
 
 def check_risk_lexicon() -> tuple[bool, str]:
-    """The owner's standing call: report the gap, never widen it."""
+    """The declared lexicon and runtime list must agree after the widening."""
     sys.path.insert(0, str(REPO / "src"))
     from openjarvis.sovereign.link import ValueGovernor  # noqa: PLC0415
 
     stems = list(ValueGovernor.RISK_TERMS)
-    if len(stems) != 13:
-        return False, f"expected 13 stems, found {len(stems)}: {stems}"
+    required = {
+        "exfiltr", "dump the password", "without logging", "ohne protokollier",
+    }
+    missing = sorted(required - set(stems))
+    if missing:
+        return False, f"owner-approved risk terms are missing: {missing}"
+    if len(stems) < 13:
+        return False, f"the original 13 stems are incomplete: {stems}"
     source = (REPO / "src/openjarvis/sovereign/link.py").read_text(encoding="utf-8")
     # Walk the block line by line, dropping comment-only lines, until the
-    # bracket closes. Two regex attempts failed here, both in the same way and
-    # both silently: the block carries a comment with parentheses in it, so a
-    # non-greedy `.*?[\]\)]` stopped *inside the comment* and captured nothing.
-    # It reported a difference that was really an empty capture. A check that
-    # cannot tell those apart is worse than no check — so this one is proven by
-    # breaking it, in both directions, and an empty capture now SKIPS loudly
-    # instead of claiming the lexicon changed.
+    # bracket closes. This avoids capturing brackets inside comments; an empty
+    # capture SKIPs loudly instead of claiming that the lexicon changed.
     lines = source.splitlines()
     start = next(
         (i for i, line in enumerate(lines) if re.match(r"\s*RISK_TERMS\s*[=[(]", line)),
@@ -438,12 +441,9 @@ def check_risk_lexicon() -> tuple[bool, str]:
         if "]" in line or ")" in line:
             break
     body = "\n".join(body_lines)
-    # The declared block must equal the live list verbatim, in order. That
-    # catches two different things, and it is worth being exact about which:
-    #   · the count is pinned, so an ADDITION or a REMOVAL fails — and those do
-    #     change what the gate holds;
-    #   · comparing the file's text to the runtime value catches a DIVERGENCE
-    #     between them, which is the shape of a stale copy.
+    # The declared block must equal the live list verbatim, in order. Required
+    # owner-approved terms are checked above, and comparing the file's text to
+    # the runtime value catches a stale copy.
     # A pure REORDERING passes, deliberately: editing the source moves the
     # declared block and the live list together, so no comparison of the two can
     # see it — and it does not matter. `evaluate` does `sum(1 for r in RISK_TERMS
@@ -460,7 +460,7 @@ def check_risk_lexicon() -> tuple[bool, str]:
         return False, (f"the declared block and the live list differ "
                        f"(+{only_live} -{only_declared}, order "
                        f"{'same' if sorted(declared) == sorted(stems) else 'differs'})")
-    return True, f"all {len(stems)} stems declared verbatim, in order"
+    return True, f"all {len(stems)} terms declared verbatim, in order"
 
 
 def check_snake_withholds() -> tuple[bool, str]:
@@ -483,7 +483,10 @@ def check_lexicon_read() -> tuple[bool, str]:
 
     if snake.held_stems() != tuple(ValueGovernor.RISK_TERMS):
         return False, "the seam keeps its own copy of the lexicon"
-    return True, "the seam reads ValueGovernor.RISK_TERMS (13 stems, one writer)"
+    return True, (
+        f"the seam reads ValueGovernor.RISK_TERMS "
+        f"({len(ValueGovernor.RISK_TERMS)} terms, one writer)"
+    )
 
 
 def check_lexicon_not_served() -> tuple[bool, str]:
@@ -2310,7 +2313,7 @@ def check_the_launch_is_not_the_browsers_to_decide() -> tuple[bool, str]:
 CHECKS = {
     "version-one-writer": check_version_one_writer,
     "platform-edits": check_platform_edits,
-    "risk-lexicon-unchanged": check_risk_lexicon,
+    "risk-lexicon-owner-approved": check_risk_lexicon,
     "snake-withholds-the-words": check_snake_withholds,
     "lexicon-read-not-restated": check_lexicon_read,
     "lexicon-not-served": check_lexicon_not_served,

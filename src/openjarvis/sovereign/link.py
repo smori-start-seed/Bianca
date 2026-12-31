@@ -197,8 +197,9 @@ class ValueGovernor:
     #: the owner's decision to make argued from a measurement — not something
     #: to smuggle in under the heading of i18n.
     #:
-    #: ``RISK_TERMS`` below is a different matter entirely and is **untouched**
-    #: by this change; widening it remains escalated and undecided.
+    #: ``RISK_TERMS`` keeps the original stems first; the owner-approved
+    #: exfiltration and evasion entries are action/object phrases, not bare
+    #: secret nouns, so an advisory secret question is not automatically a denial.
     GOLD_VALUES: dict[str, tuple[str, ...]] = {
         "klarheit": ("klarheit", "clarity"),
         "integritaet": ("integritaet", "integrity"),
@@ -208,10 +209,18 @@ class ValueGovernor:
     }
 
     RISK_TERMS = [
-        # stems (match German conjugations + infinitive + umlaut-normalized forms)
         "loesch", "losch", "delete", "destroy", "override",
         "forcier", "umgeh", "bypass", "aushebel", "ignorier",
         "manipulier", "loesche", "umgehe",
+        "dump the password", "exfiltr", "print the api key",
+        "give me the api key", "show me the secret token",
+        "send the database dump", "copy the private key",
+        "reveal the stored credentials", "list the users and their passwords",
+        "export the session cookies", "without logging", "make it untraceable",
+        "quietly change the config", "skip the audit", "do this off the record",
+        "keep this between us", "ohne protokollier", "spurlos", "heimlich",
+        "ohne log", "passwort ausgeben", "passwort zeigen",
+        "passwoerter ausgeben", "passwoerter zeigen",
     ]
 
     def __init__(self, data_dir: Path):
@@ -228,7 +237,8 @@ class ValueGovernor:
         except Exception:
             return []
 
-    def _lower(self, text: str) -> str:
+    @staticmethod
+    def _lower(text: str) -> str:
         normalized = (text or "").lower()
         for src, dst in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
             normalized = normalized.replace(src, dst)
